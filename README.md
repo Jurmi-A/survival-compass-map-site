@@ -2,6 +2,6 @@
 
 자동 생성된 배포 파일입니다. 직접 수정하지 마세요. 원본은 비공개 저장소에 있습니다.
 
-버전 1.5.14 · 원본 커밋 1d35cb9 · 오프라인 캐시 duru-9a2246719315
+버전 1.6.0 · 원본 커밋 9dc1382 · 오프라인 캐시 duru-0110c89df9bf
 
 지도 자료 © OpenStreetMap contributors (ODbL 1.0), Natural Earth (Public Domain).
