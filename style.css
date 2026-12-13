@@ -224,3 +224,20 @@ body:has(dialog[open]) .update-banner[data-native],
 .water-row strong{font-size:16px}.water-row small{grid-column:1;font-size:13px}.water-row span{grid-column:2;grid-row:1/3;align-self:center;color:#006594;font-weight:650;font-size:13px}
 button.water-row:active{background:#eef8ff}
 @media(max-height:510px){#waterDialog .water-sheet{gap:5px;padding:8px 16px}.water-sheet .water-note{padding:4px;font-size:12px}.water-sheet>small:last-child{display:none}}
+
+.water-tabs{display:flex;background:#eef4f8;border-radius:13px;padding:4px;gap:4px}
+.water-tabs button{flex:1;border:0;border-radius:10px;min-height:44px;background:transparent;color:#36556a;font-size:14px;font-weight:650}
+.water-tabs button[aria-pressed=true]:enabled{background:#006594;color:#fff}
+.water-tabs button:disabled{color:#627688}
+#waterRows{scroll-behavior:auto}
+.water-copy{grid-column:2;grid-row:1/3;align-self:center;padding:0 10px;min-height:44px;font-size:13px;background:#edf6fc;color:#005984;border:0;border-radius:12px}
+#waterRows .water-row:not(button) small{user-select:text}
+#waterRows .water-row:not(button){user-select:text}
+#waterBack{margin-bottom:10px;color:#005f8d;background:#eef7fc}
+#waterDialog .water-sheet{gap:10px;overflow:auto}
+#waterSummary{font-size:13px;word-break:keep-all}
+@media(max-height:510px){
+  #waterDialog .water-sheet{gap:5px;height:96dvh}
+  #waterRows{min-height:0;flex:1 0 96px}
+  .water-sheet .modal-header h2{font-size:17px}
+}
