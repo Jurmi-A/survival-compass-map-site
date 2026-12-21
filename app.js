@@ -130,6 +130,15 @@
     }
     return {lon,lat,local:true,label:'지도 중심 기준 · 현재 위치 아님'};
   }
+  function facilitySearch(input){
+    const wrap=document.createElement('div'),clear=document.createElement('button');
+    wrap.className='facility-query';
+    clear.type='button';clear.setAttribute('aria-label','검색어 지우기');clear.textContent='×';
+    const sync=()=>{clear.hidden=!input.value;};
+    clear.onclick=()=>{input.value='';input.dispatchEvent(new Event('input'));input.focus();};
+    input.before(wrap);wrap.append(input,clear);input.addEventListener('input',sync);sync();
+  }
+  facilitySearch($('hospitalQuery'));facilitySearch(waterQuery);
   function originBar(summary,refresh){
     const bar=document.createElement('div'),btn=document.createElement('button');
     bar.className='origin-bar';summary.before(bar);bar.append(summary,btn);
@@ -330,6 +339,9 @@
   }
   const searchPlaces = [...places,...regions.map(r=>({n:r[0],lon:r[1],lat:r[2],type:'시·도',alt:r[0],rank:0})),...facilities];
   for(const p of searchPlaces)p.key=norm(p.n+' '+(p.alt||''));
+  // Keep the data used for rendering in its original order.
+  searchPlaces.sort((a,b)=>(a.rank||0)-(b.rank||0));
+  let previousQuery='',candidates=searchPlaces;
   const projectedFeature = fc => (fc?.features||[]).map(f=>{
     const g=f.geometry;
     if (!g) return null;
@@ -568,21 +580,23 @@
   function closePanel(){selected=null;$('bottomPanel').classList.add('hidden');setNav('navMap');requestDraw();}
   function setNav(id){if(id==='navSaved')id='navMore';for(const el of document.querySelectorAll('.bottom-nav button'))el.classList.toggle('active',el.id===id);}
   function savedPanel(){setNav('navSaved');$('bottomPanel').classList.remove('hidden');$('panelEyebrow').textContent='나만의 지도';$('panelTitle').textContent='내 장소';$('panelSubtitle').textContent=`이 기기에 저장한 장소 ${pins.length}개`;$('panelBody').innerHTML=pins.length?pins.map((p,i)=>`<button class="saved-item" data-pin="${i}"><span class="saved-symbol">●</span><span><strong>${escapeHtml(p.n)}</strong><small>${escapeHtml(pinKinds[p.kind]||'일반 장소')} · ${escapeHtml(p.checkedAt||'확인일 미입력')}</small><small>${p.lat.toFixed(4)}, ${p.lon.toFixed(4)}</small></span><span>↗</span></button>`).join(''):'<div class="empty-state"><span>☆</span><h3>기억하고 싶은 곳을 담으세요</h3><p>도시를 검색하거나 지도 위를 눌러<br>‘내 장소에 저장’을 선택하세요.</p></div>';for(const b of document.querySelectorAll('[data-pin]'))b.onclick=()=>selectPlace(pins[Number(b.dataset.pin)]);}
-  function search(){const q=norm($('search').value);$('clearSearch').classList.toggle('hidden',!q);const box=$('searchResults');if(!q){box.classList.add('hidden');$('search').setAttribute('aria-expanded','false');return;}const groups=[[],[],[]];
-    for(const p of searchPlaces){
-      if(!p.key.includes(q))continue;
-      if(!p.key.startsWith(q)){groups[2].push(p);continue;}
-      const name=norm(p.n);
-      groups[name===q?0:name.startsWith(q)?1:2].push(p);
+  function search(){const q=norm($('search').value);$('clearSearch').classList.toggle('hidden',!q);const box=$('searchResults');if(!q){previousQuery='';candidates=searchPlaces;search.hits=[];box.classList.add('hidden');$('search').setAttribute('aria-expanded','false');return;}const groups=[[],[],[]];
+    const pool=q.startsWith(previousQuery)?candidates:searchPlaces;
+    candidates=pool.filter(p=>p.key.includes(q));
+    previousQuery=q;
+    for(const p of candidates){
+      const name=p.key.startsWith(q)?norm(p.n):'';
+      const group=groups[name===q?0:name.startsWith(q)?1:2];
+      if(group.length<20)group.push(p);
+      if(groups[0].length===20)break;
     }
     const hits=[];
     for(const group of groups){
-      group.sort((a,b)=>(a.rank||0)-(b.rank||0));
       hits.push(...group.slice(0,20-hits.length));
       if(hits.length===20)break;
     }
     box.classList.remove('hidden');$('search').setAttribute('aria-expanded','true');box.innerHTML=hits.length?hits.map((p,i)=>`<button role="option" class="result" data-result="${i}"><span class="result-icon">⌖</span><span><strong>${escapeHtml(p.n)}</strong><small>${escapeHtml(p.type||'도시·마을')} · ${p.address?escapeHtml(p.address):p.lat.toFixed(2)+'° N'}</small></span><span>↗</span></button>`).join(''):'<div class="no-results">저장된 도시·지역에서 찾지 못했습니다.<br><small>상세 주소와 상호명은 검색되지 않습니다.</small></div>';for(const b of box.querySelectorAll('[data-result]'))b.onclick=()=>{selectPlace(hits[+b.dataset.result]);box.classList.add('hidden');$('search').setAttribute('aria-expanded','false');$('search').blur();};search.hits=hits;}
-  $('search').addEventListener('input',search);$('search').addEventListener('keydown',e=>{if(e.key==='Enter'&&search.hits?.length){selectPlace(search.hits[0]);$('searchResults').classList.add('hidden');$('search').setAttribute('aria-expanded','false');$('search').blur();}if(e.key==='Escape'){$('searchResults').classList.add('hidden');$('search').setAttribute('aria-expanded','false');$('search').blur();}});
+  $('search').addEventListener('input',search);$('search').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&!$('searchResults').classList.contains('hidden')&&search.hits?.length){selectPlace(search.hits[0]);$('searchResults').classList.add('hidden');$('search').setAttribute('aria-expanded','false');$('search').blur();}if(e.key==='Escape'){$('searchResults').classList.add('hidden');$('search').setAttribute('aria-expanded','false');$('search').blur();}});
   $('clearSearch').onclick=()=>{$('search').value='';search();$('search').focus();};
 
   $('zoomIn').onclick=()=>zoom(1);$('zoomOut').onclick=()=>zoom(-1);$('fit').onclick=()=>{toggleTools(false);fit();};$('homeChip').onclick=()=>{closePanel();fit();};$('closePanel').onclick=closePanel;$('navMap').onclick=closePanel;$('navSaved').onclick=savedPanel;
@@ -623,7 +637,7 @@
   $('dataInfo').innerHTML=dataInfo();
   $('dataInfo').lastElementChild.id='connectionInfo';
   if(!standalone){
-    const apkLink=document.createElement('a');apkLink.id='downloadApk';apkLink.className='secondary-button wide';apkLink.href='./duru-android.apk';apkLink.download='생존나침반-1.9.0-베타.apk';apkLink.textContent='안드로이드 앱 1.9.0 베타 설치 파일 받기 · 전국 도보 자료 포함';
+    const apkLink=document.createElement('a');apkLink.id='downloadApk';apkLink.className='secondary-button wide';apkLink.href='./duru-android.apk';apkLink.download='생존나침반-1.9.1-베타.apk';apkLink.textContent='안드로이드 앱 1.9.1 베타 설치 파일 받기 · 전국 도보 자료 포함';
     const apkInfo=document.createElement('p');apkInfo.className='small-note';apkInfo.textContent='안드로이드 8 이상용 직접 설치 파일입니다. 지도 자료가 앱에 포함되어 설치 뒤에는 로그인과 인터넷 연결 없이 실행할 수 있습니다. 기존 내 장소·계획은 각각 백업 후 앱에서 가져오세요.';
     const installGuide=document.createElement('a');
     installGuide.href='https://jurmi-a.github.io/survival-compass-map-site/download.html';
@@ -699,7 +713,7 @@
   window.DURU_UPDATE={show:updateBanner,hide(){clearTimeout(bannerTimer);banner.classList.add('hidden');}};
   // Read-only hooks support deterministic verification of geographic rendering and local state.
   $('locate').onclick=()=>locate();
-  window.DURU={searchOrigin,originBar,collapseSearch:()=>setHeader(true,false),sample(){if(gpsPending||!navigator.geolocation||(!isSecureContext&&!standalone))return false;locate(true);return true;},get state(){return {camera:{...camera},selected,pins:pins.map(p=>({...p})),gps:gps?{...gps}:null,center:(()=>{const ll=at(w/2,h/2);return {lon:ll[0],lat:ll[1]};})(),offlineReady,roads:roadCount,places:searchPlaces.length,railways:railCount,stations:(data.stations||[]).length,subwayEntrances:(data.subwayEntrances||[]).length};},project,unproject,fit,selectPlace,focusPoint(p,z=11){closePanel();fly(p,z);},redraw:requestDraw,resize,toast,escapeHtml,invalidateBase(){baseView=null;requestDraw();},addOverlay(overlay){overlays.push(overlay);baseView=null;requestDraw();}};
+  window.DURU={searchOrigin,originBar,facilitySearch,collapseSearch:()=>setHeader(true,false),sample(){if(gpsPending||!navigator.geolocation||(!isSecureContext&&!standalone))return false;locate(true);return true;},get state(){return {camera:{...camera},selected,pins:pins.map(p=>({...p})),gps:gps?{...gps}:null,center:(()=>{const ll=at(w/2,h/2);return {lon:ll[0],lat:ll[1]};})(),offlineReady,roads:roadCount,places:searchPlaces.length,railways:railCount,stations:(data.stations||[]).length,subwayEntrances:(data.subwayEntrances||[]).length};},project,unproject,fit,selectPlace,focusPoint(p,z=11){closePanel();fly(p,z);},redraw:requestDraw,resize,toast,escapeHtml,invalidateBase(){baseView=null;requestDraw();},addOverlay(overlay){overlays.push(overlay);baseView=null;requestDraw();}};
 })();
 
 window.addEventListener('DOMContentLoaded',()=>{
@@ -773,7 +787,7 @@ window.addEventListener('DOMContentLoaded',()=>{
     $('fieldTitle').textContent=quick?'대피시설 찾기':'대피와 이동';
     for(const id of ['survival','emergencyDialog'])if($(id)?.open)$(id).close();
     if(!$('layerPanel').classList.contains('hidden'))$('layers').click();
-    if(tab==='sites'&&(quick||!inScenario)){type.value='';addressOnly=false;query.value='';}
+    if(tab==='sites'&&(quick||!inScenario)){type.value='';addressOnly=false;query.value='';query.dispatchEvent(new Event('input'));}
     dialog.showModal();display(tab);
   }
   function button(text,fn){
@@ -809,6 +823,7 @@ window.addEventListener('DOMContentLoaded',()=>{
       type.focus({preventScroll:true});
     };
   }
+  api.facilitySearch(query);
   api.originBar($('siteOrigin'),()=>{siteOrigin=api.searchOrigin();listSites();});
   const normalized=new WeakMap();
   function listSites(){
@@ -837,10 +852,11 @@ window.addEventListener('DOMContentLoaded',()=>{
       const matches=r=>{
         let hay=normalized.get(r);
         if(hay===undefined){hay=(r[0]+' '+r[1]).toLowerCase();normalized.set(r,hay);}
-        return words.every(w=>hay.includes(w));
+        return words.length===1?hay.includes(text):words.every(w=>hay.includes(w));
       };
-      results={text,mapped:text?ordering.mapped.filter(v=>matches(v.row)):ordering.mapped,
-        plain:text?ordering.plain.filter(matches):ordering.plain};
+      const pool=results&&text.startsWith(results.text)?results:ordering;
+      results={text,mapped:text?pool.mapped.filter(v=>matches(v.row)):ordering.mapped,
+        plain:text?pool.plain.filter(matches):ordering.plain};
     }
     const {mapped,plain}=results;
     const plainTab=plain.length>0&&(addressOnly||!mapped.length);
@@ -851,7 +867,7 @@ window.addEventListener('DOMContentLoaded',()=>{
     $('siteAddress').setAttribute('aria-pressed',String(plainTab));
     const rows=plainTab?plain:mapped;
     $('siteOrigin').textContent=plainTab?'좌표 미확인 · 거리 표시 불가':center.label+(local?' · 직선거리순':'');
-    $('siteCount').textContent=!rows.length?'검색 결과 없음':plainTab?'주소만 제공':kinds[key][0];
+    $('siteCount').textContent=!rows.length?'결과 없음 · 지역명으로 검색해 보세요':plainTab?'주소만 제공':kinds[key][0];
     $('siteSource').href='https://www.safekorea.go.kr/safekorea-kor/em/'+path+'.html';
     $('siteToggle').disabled=!db[key].length;
     $('siteToggle').textContent=layer===key?'기호 숨기기':'지도에 표시';
@@ -1233,7 +1249,7 @@ window.addEventListener('DOMContentLoaded',()=>{
       <button data-go="navShare" data-tab="receive" id="btPrefs">블루투스로 받기</button>
       <p id="btHint"></p><button data-go="open-trail">이동 기록 확인과 삭제</button>`],
     ['앱 정보','M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 11v5m0-9v.2',`
-      <p>지도 버전 1.9.0 베타 · 대피시설·급수시설·병원 빠른 검색과 거리 기준 표시</p>
+      <p>지도 버전 1.9.1 베타 · 시설 검색 속도와 가로 화면·야간 모드 개선</p>
       <button data-go="navOffline">저장 및 업데이트 확인</button><button data-go="sources">지도 자료 출처</button>
       <button id="resetPrefs">설정 초기화</button>`]
   ];
