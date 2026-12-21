@@ -55,7 +55,7 @@
     }catch(_){storageLocked=true;}}
   }catch(_){storageLocked=true;}
   function persist(next){if(storageLocked){api.toast('받은 위치 원문을 보존하기 위해 추가·삭제를 잠갔습니다. 원문 백업을 보관하세요.');return false;}
-    try{localStorage.setItem(KEY,JSON.stringify(next));received=next;return true;}catch(_){api.toast('저장 공간에 기록하지 못했습니다. 기존 받은 위치는 유지합니다.');return false;}}
+    try{localStorage.setItem(KEY,JSON.stringify(next));received=next;scheduleExpiry();return true;}catch(_){api.toast('저장 공간에 기록하지 못했습니다. 기존 받은 위치는 유지합니다.');return false;}}
   let draft=null,generated=null,pending=null,waitingGps=false,tab='send';
   const el=document.createElement('dialog');el.id='shareDialog';el.className='modal sharing-modal';
   el.innerHTML=`<div class="modal-card"><div class="modal-header"><div><span class="eyebrow">선택한 상대에게 한 번씩</span><h2>위치 공유</h2></div><button id="closeShare" class="icon-button" aria-label="위치 공유 닫기">×</button></div>
@@ -156,8 +156,8 @@
   function stale(r){return r.card.kind!=='goal';}
   function renderReceived(){
     $('receivedCount').textContent=received.length?'('+received.length+')':'';
-    $('receivedList').innerHTML=received.length?received.map(r=>{const age=receiptAge(r);return `<article class="sharing-card ${stale(r)?'sharing-stale':''}" data-received="${r.card.id}">${r.alias?'<h3>'+esc(r.alias)+' (내가 붙인 이름)</h3>':''}${cardInfo(r.card)}<p>수신 ${esc(stamp(r.receivedAt))}<br>${age===null?'수신 후 경과 모름 · 앱을 다시 연 뒤 신선도를 확인할 수 없습니다.':'수신 후 '+duration(age)+' · 이 실행 중 경과'}${stale(r)?'<br>전달 지연·현재 시점 확인 안 됨 · 현재 위치로 쓰지 마세요.':''}</p><div class="action-row"><button class="secondary-button" data-received-map="${r.card.id}">지도에서 보기</button><button class="link-button" data-received-delete="${r.card.id}">이 카드 삭제</button></div></article>`;}).join(''):'<p class="small-note">아직 받은 위치가 없습니다. ‘받기’에서 카드 글이나 JSON 파일을 여세요.</p>';
-    for(const b of el.querySelectorAll('[data-received-map]'))b.onclick=()=>{const r=received.find(r=>r.card.id===b.dataset.receivedMap);if(r){el.close();api.focusPoint(r.card);}};
+    $('receivedList').innerHTML=received.length?received.map(r=>{const age=receiptAge(r);return `<article class="sharing-card ${stale(r)?'sharing-stale':''}" data-received="${r.card.id}">${r.alias?'<h3>'+esc(r.alias)+' (내가 붙인 이름)</h3>':''}${cardInfo(r.card)}<p>수신 ${esc(stamp(r.receivedAt))}<br><span class="receipt-age">${age===null?'수신 후 경과 모름 · 앱을 다시 연 뒤 신선도를 확인할 수 없습니다.':'수신 후 '+duration(age)+' · 이 실행 중 경과'}</span>${stale(r)?'<br>전달 지연·현재 시점 확인 안 됨 · 현재 위치로 쓰지 마세요.':''}</p><div class="action-row"><button class="secondary-button" data-received-map="${r.card.id}" ${!visibleCard(r)||!$('showReceived').checked?'disabled':''}>${!visibleCard(r)?'표시 기간 지남·시각 확인 필요':!$('showReceived').checked?'지도 표시 꺼짐':'지도에서 보기'}</button><button class="link-button" data-received-delete="${r.card.id}">이 카드 삭제</button></div></article>`;}).join(''):'<p class="small-note">아직 받은 위치가 없습니다. ‘받기’에서 카드 글이나 JSON 파일을 여세요.</p>';
+    for(const b of el.querySelectorAll('[data-received-map]'))b.onclick=()=>{const r=received.find(r=>r.card.id===b.dataset.receivedMap);if(r&&visibleCard(r)&&$('showReceived').checked){el.close();api.focusPoint(r.card);}else renderReceived();};
     for(const b of el.querySelectorAll('[data-received-delete]')){b.disabled=storageLocked;b.onclick=()=>{if(!confirm('이 기기의 받은 카드를 삭제할까요? 다른 사람이 가진 사본은 지워지지 않습니다.'))return;if(persist(received.filter(r=>r.card.id!==b.dataset.receivedDelete))){receivedClocks.delete(b.dataset.receivedDelete);renderReceived();api.redraw();}};}
   }
   // Expiration only hides local markers. It cannot recall a sent card.
@@ -166,13 +166,42 @@
     const age=Date.now()-r.receivedAt;
     return !hours||(age>=0&&age<hours*3600000);
   }
-  $('showReceived').onchange=()=>api.redraw();
+  $('showReceived').onchange=()=>{scheduleExpiry();if(el.open&&tab==='received')renderReceived();api.redraw();};
+  let expiryTimer;
+  window.addEventListener('DOMContentLoaded',()=>{
+    $('markerLife')?.addEventListener('change',scheduleExpiry);
+    scheduleExpiry();
+  });
+  document.addEventListener('visibilitychange',scheduleExpiry);
+  function scheduleExpiry(){
+    clearTimeout(expiryTimer);
+    const hours=Number($('markerLife')?.value||0);
+    if(!hours||!$('showReceived').checked||document.hidden)return;
+    const now=Date.now();
+    let next=Infinity;
+    for(const r of received){
+      const end=r.receivedAt+hours*3600000;
+      if(end>now&&r.receivedAt<=now)next=Math.min(next,end);
+    }
+    if(Number.isFinite(next))expiryTimer=setTimeout(()=>{
+      if(el.open&&tab==='received')renderReceived();
+      scheduleExpiry();api.redraw();
+    },next-now+1);
+  }
   api.addOverlay({draw({ctx,screen,project}){if(!$('showReceived').checked)return;for(const r of received){if(!visibleCard(r))continue;const p=screen(project(r.card.lon,r.card.lat));if(p[0]<-20||p[0]>innerWidth+20||p[1]<-20||p[1]>innerHeight+20)continue;
     ctx.save();ctx.translate(...p);ctx.fillStyle=r.card.kind==='goal'?'#a16d22':'#818886';ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();
     if(r.card.kind==='goal'){ctx.moveTo(0,-12);ctx.lineTo(12,0);ctx.lineTo(0,12);ctx.lineTo(-12,0);ctx.closePath();}else ctx.arc(0,0,11,0,Math.PI*2);
     ctx.fill();ctx.stroke();ctx.fillStyle='#fff';ctx.font='700 10px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(r.card.kind==='goal'?'목':'받',0,0);ctx.restore();}},
     hit(x,y){if(!$('showReceived').checked)return null;const camera=api.state.camera,s=256*2**camera.z,rect=$('map').getBoundingClientRect();for(const r of [...received].reverse()){if(!visibleCard(r))continue;const p=api.project(r.card.lon,r.card.lat),sx=(p[0]-camera.x)*s+rect.width/2,sy=(p[1]-camera.y)*s+rect.height/2;if(Math.hypot(sx-x,sy-y)<18)return()=>{open('received');el.querySelector(`[data-received="${r.card.id}"]`)?.scrollIntoView({block:'center'});};}return null;}});
-  setInterval(()=>{if(document.hidden)return;if(el.open&&tab==='received')renderReceived();if(received.length)api.redraw();},15000);
+  // Update elapsed time in place so the card actions keep keyboard focus.
+  setInterval(()=>{
+    if(document.hidden||!el.open||tab!=='received')return;
+    for(const r of received){
+      const age=receiptAge(r);
+      const label=el.querySelector('[data-received="'+r.card.id+'"] .receipt-age');
+      if(label&&age!==null)label.textContent='수신 후 '+duration(age)+' · 이 실행 중 경과';
+    }
+  },15000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(el.open&&tab==='received')renderReceived();if(received.length)api.redraw();}});
   renderReceived();setTab('send');
   const bt=window.DuruNative;

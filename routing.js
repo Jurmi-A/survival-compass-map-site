@@ -418,7 +418,7 @@
     if(!detailView?.edges)return;
     const origin=screen(detailView.anchor),scale=256*2**camera.z/pathScale;
     ctx.save();ctx.translate(origin[0],origin[1]);ctx.scale(scale,scale);
-    ctx.strokeStyle='#a8b7a8';ctx.lineWidth=(camera.z>=15?1.4:0.85)/scale;
+    ctx.strokeStyle=document.body.classList.contains('night-map')?'#52676a':'#a8b7a8';ctx.lineWidth=(camera.z>=15?1.4:0.85)/scale;
     ctx.stroke(detailView.path);ctx.restore();
   }});
   api.addOverlay({draw({ctx,screen,project}){

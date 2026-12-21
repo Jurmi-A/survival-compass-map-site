@@ -442,3 +442,21 @@ button.water-row:active{background:#eef8ff}
  .app .map-controls .zoom-buttons button.icon-button{border-radius:12px}
  #quickSettings{left:min(316px,calc(100vw - 186px));right:auto;top:max(8px,env(safe-area-inset-top))}
 }
+
+/* Keep update actions distinguishable at night, including the native prompt. */
+.night-map #updateBanner{background:#17343f;color:#effbf9;border-color:#68aea5;box-shadow:0 3px 14px #0004}
+.night-map #updateBanner.update-failed{background:#432928;color:#ffdfd7;border-color:#ffac95}
+.night-map #updateBanner #updateDetail{color:inherit;opacity:1}
+.night-map #updateBanner #updateClose{color:inherit;background:transparent}
+.night-map #updateBanner #updateReload{background:#9ce6d6;color:#103933}
+.night-map #updateBanner progress{accent-color:#92e0d0}
+.night-map .app :is(.map-caution,.gps-banner:not(.warn)){background:#162c38;color:#e5f3f5}
+.night-map .app .gps-banner.warn{background:#493519;color:#ffedc8}
+.night-map .app :is(.top-panel,.results,.results button,.layer-panel){background:#162c38;color:#edf6fa;border-color:#415b68}
+.night-map .app :is(.header-handle,.results button small,.results .result-meta,.layer-panel small,.brand-copy p){color:#c7e2df}
+.night-map .app :is(.search-box,.quick-chips button,.header-handle button,#headerSettings){background:#274652;color:#def5ef;border-color:#527581}
+.night-map .app #search,.night-map .app #search::placeholder,.night-map .app .search-box svg{color:#eaf9f6}
+#receivedList button[data-received-map]:disabled{opacity:1;color:#536661;background:#edf2ef}
+
+.night-map .app .attribution #sources,.night-map .app .scale #scaleText{color:#d8f9f2}
+.night-map .app #scaleLine{border-color:#d8f9f2}

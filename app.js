@@ -325,7 +325,7 @@
     const roadLabels=[];
     if($('showRoads').checked){
       // [class, color, width, minimum zoom]; minor classes first so major roads paint on top.
-      const styles=[[4,(night?'#3b515c':'#d8dbe1'),.8,10],[3,(night?'#475f6c':'#c8cedb'),1,8],[2,(night?'#627885':'#bdc4d5'),camera.z<7?.55:1.2,0],[1,(night?'#829baa':'#9daac5'),camera.z<7?.7:1.5,0],[0,(night?'#e5ad60':'#d7a558'),camera.z<7?.95:2.1,0]];
+      const styles=[[4,(night?'#596d77':'#d8dbe1'),.8,10],[3,(night?'#637d8a':'#c8cedb'),1,8],[2,(night?'#7a93a1':'#bdc4d5'),camera.z<7?.55:1.2,0],[1,(night?'#9ab2c1':'#9daac5'),camera.z<7?.7:1.5,0],[0,(night?'#e5ad60':'#d7a558'),camera.z<7?.95:2.1,0]];
       ctx.lineJoin='round';ctx.lineCap='round';
       for(const [k,color,width,minZ] of styles){if(camera.z<minZ)continue;ctx.lineWidth=width*zf*(k>=3&&camera.z>=11?1.4:1);ctx.strokeStyle=color;ctx.beginPath();for(const r of roadClasses[k])if(roadVisible(r))linePath(r.xy);ctx.stroke();}
       if(camera.z>=9){const maxK=camera.z>=11?4:camera.z>=10?3:2,s=256*2**camera.z;let count=0;const used=[];for(let k=0;k<=maxK&&count<=35*labelScale;k++)for(const r of roadClasses[k]){if(count>35*labelScale)break;if(!r.n||r.xy.length<8||!roadVisible(r))continue;const m=Math.floor(r.xy.length/4)*2,p=[(r.xy[m]-camera.x)*s+w/2,(r.xy[m+1]-camera.y)*s+h/2];if(p[0]<50||p[0]>w-50||p[1]<140||p[1]>h-160||used.some(a=>Math.hypot(a[0]-p[0],a[1]-p[1])<90))continue;roadLabels.push([r.n,p]);used.push(p);count++;}}
@@ -351,7 +351,10 @@
       // Subway exits are small numbered squares; exits drawn on top of each other are skipped to keep stations readable.
       if(f.kind==='entrance'){
         if(facilityCenters.some(([x,y])=>Math.hypot(Math.max(0,Math.abs(x-pos[0])-6),Math.max(0,Math.abs(y-pos[1])-6))<(bigIcons?14:11)))continue;
-        if(exitSpots.some(q=>Math.abs(q[0]-pos[0])<9&&Math.abs(q[1]-pos[1])<9))continue;exitSpots.push(pos);const r=6;ctx.fillStyle=kind[1];ctx.strokeStyle='#fff';ctx.lineWidth=1.2;ctx.beginPath();ctx.roundRect?ctx.roundRect(pos[0]-r,pos[1]-r,r*2,r*2,2):ctx.rect(pos[0]-r,pos[1]-r,r*2,r*2);ctx.fill();ctx.stroke();ctx.font=`700 ${f.exit.length>2?6:8}px system-ui, sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';ctx.fillText(f.exit||'출',pos[0],pos[1]+.5);continue;}
+        if(exitSpots.some(q=>Math.abs(q[0]-pos[0])<9&&Math.abs(q[1]-pos[1])<9))continue;exitSpots.push(pos);
+        // Reserve the number plate before placing names, including enlarged labels.
+        const r=6;boxes.push([pos[0],pos[1],r+1,r+1]);
+        ctx.fillStyle=kind[1];ctx.strokeStyle='#fff';ctx.lineWidth=1.2;ctx.beginPath();ctx.roundRect?ctx.roundRect(pos[0]-r,pos[1]-r,r*2,r*2,2):ctx.rect(pos[0]-r,pos[1]-r,r*2,r*2);ctx.fill();ctx.stroke();ctx.font=`700 ${f.exit.length>2?6:8}px system-ui, sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';ctx.fillText(f.exit||'출',pos[0],pos[1]+.5);continue;}
       const radius=(big?9:7)*(bigIcons?1.35:1);
       ctx.beginPath();ctx.arc(pos[0],pos[1],radius,0,Math.PI*2);
       const police=f.kind==='police';
@@ -369,8 +372,21 @@
       }
       if(camera.z<8.3) for(const r of regions){const p=screen(project(r[1],r[2])),text=r[0].replace('특별자치도',''),size=camera.z<6.2?11:13;if(fits(text,p[0],p[1],size,'600'))textLabel(text,p[0],p[1],size,'#879281','600');}
     }
+    if(showFac&&camera.z>=11){
+      let count=0;
+      const offset=(bigIcons?23:19)+(largeLabels?2:0);
+      for(const f of visibleFac){
+        if(f.kind==='entrance'||(f.kind!=='station'&&camera.z<13))continue;
+        const [x,y]=screen(f.xy);
+        // Try the opposite side when a station entrance occupies the gap.
+        const dy=fits(f.label,x,y+offset,10,'600')?offset:
+          fits(f.label,x,y-offset,10,'600')?-offset:0;
+        if(!dy)continue;
+        textLabel(f.label,x,y+dy,10,'#4d5a52','600');
+        if(++count>60*labelScale)break;
+      }
+    }
     for(const [text,p] of roadLabels)if(fits(text,p[0],p[1],10,'500'))textLabel(text,p[0],p[1],10,'#887c58');
-    if(showFac&&camera.z>=11){let count=0;for(const f of visibleFac){if(f.kind==='entrance'||(f.kind!=='station'&&camera.z<13))continue;const pos=screen(f.xy);if(!fits(f.label,pos[0],pos[1]+(bigIcons?23:19)+(largeLabels?2:0),10,'600'))continue;textLabel(f.label,pos[0],pos[1]+(bigIcons?23:19)+(largeLabels?2:0),10,'#4d5a52','600');if(++count>60*labelScale)break;}}
     for(const overlay of overlays)overlay.drawBase?.({ctx,screen,project,camera,w,h});
     // Sea names are geographic labels, kept away from the mainland.
     if(camera.z<8){for(const t of [['서해',124.9,35.7],['동해',130.7,37.1],['남해',128,33.8]]){const p=screen(project(t[1],t[2]));ctx.font='12px system-ui';ctx.fillStyle=(night?'#7cb3db':'#87aaa2');ctx.textAlign='center';ctx.fillText(t[0],p[0],p[1]);}}
@@ -385,9 +401,9 @@
     const margin=Math.max(.15,Math.min(.5,(Math.sqrt(8e6/Math.max(1,canvas.width*canvas.height))-1)/2)),mx=Math.round(w*margin),my=Math.round(h*margin);
     const s1=256*2**camera.z,stale=!baseView||baseView.key!==key||Math.abs((baseView.x-camera.x)*s1)>baseView.mx*.9||Math.abs((baseView.y-camera.y)*s1)>baseView.my*.9||Math.abs(camera.z-baseView.z)>1;
     const reuse=baseView&&!stale&&baseView.x===camera.x&&baseView.y===camera.y&&baseView.z===camera.z&&
-      !baseView.interacting&&$('mapPlaces').hidden&&(document.body.classList.contains('low-power')||document.body.classList.contains('logging'));
+      !baseView.interacting&&$('mapPlaces').hidden;
     if(!reuse&&(!interacting||stale)){const bw=w+2*mx,bh=h+2*my,pw=Math.round(bw*dpr),ph=Math.round(bh*dpr);if(baseCanvas.width!==pw||baseCanvas.height!==ph){baseCanvas.width=pw;baseCanvas.height=ph;}const vw=w,vh=h;labelScale=(bw*bh)/(vw*vh);w=bw;h=bh;ctx=baseCtx;try{drawBase();}finally{ctx=mainCtx;w=vw;h=vh;}baseView={x:camera.x,y:camera.y,z:camera.z,key,mx,my,interacting};}
-    ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#a6ddf4';ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=night?'#0c243c':'#a6ddf4';ctx.fillRect(0,0,canvas.width,canvas.height);
     const k=2**(camera.z-baseView.z);ctx.setTransform(dpr,0,0,dpr,0,0);ctx.save();ctx.translate(w/2+(baseView.x-camera.x)*s1,h/2+(baseView.y-camera.y)*s1);ctx.scale(k,k);ctx.drawImage(baseCanvas,-w/2-baseView.mx,-h/2-baseView.my,w+2*baseView.mx,h+2*baseView.my);ctx.restore();
     for(const overlay of overlays)overlay.draw?.({ctx,screen,project,camera,w,h});
     for(const pin of pins) drawMarker(pin,pin.kind==='caution'?'#a64332':pin.kind==='meeting'?'#5066a0':'#db804c',false);
@@ -501,7 +517,7 @@
   $('dataInfo').innerHTML=dataInfo();
   $('dataInfo').lastElementChild.id='connectionInfo';
   if(!standalone){
-    const apkLink=document.createElement('a');apkLink.id='downloadApk';apkLink.className='secondary-button wide';apkLink.href='./duru-android.apk';apkLink.download='생존나침반-1.8.2-베타.apk';apkLink.textContent='안드로이드 앱 1.8.2 베타 설치 파일 받기 · 전국 도보 자료 포함';
+    const apkLink=document.createElement('a');apkLink.id='downloadApk';apkLink.className='secondary-button wide';apkLink.href='./duru-android.apk';apkLink.download='생존나침반-1.8.3-베타.apk';apkLink.textContent='안드로이드 앱 1.8.3 베타 설치 파일 받기 · 전국 도보 자료 포함';
     const apkInfo=document.createElement('p');apkInfo.className='small-note';apkInfo.textContent='안드로이드 8 이상용 직접 설치 파일입니다. 지도 자료가 앱에 포함되어 설치 뒤에는 로그인과 인터넷 연결 없이 실행할 수 있습니다. 기존 내 장소·계획은 각각 백업 후 앱에서 가져오세요.';
     const installGuide=document.createElement('a');
     installGuide.href='https://jurmi-a.github.io/survival-compass-map-site/download.html';
@@ -565,7 +581,7 @@
         $('updateDetail').textContent=d.detail||'다시 열면 적용됩니다. 지금 화면은 이전 버전으로 계속 쓸 수 있습니다.';
         $('updateReload').classList.remove('hidden');
       }
-      else{$('updateTitle').textContent=d.reason==='manual'?'저장한 지도 확인 완료':'지도 저장 완료';$('updateDetail').textContent='인터넷 없이도 이 주소에서 열 수 있습니다.';bannerTimer=setTimeout(()=>banner.classList.add('hidden'),6000);}
+      else{$('updateTitle').textContent=d.reason==='manual'?'저장한 지도 확인 완료':'지도 저장 완료';$('updateDetail').textContent='인터넷 없이도 이 주소에서 열 수 있습니다.';bannerTimer=setTimeout(()=>banner.classList.add('hidden'),4000);}
     }else{
       $('updateTitle').textContent=d.reason==='update'?'새 버전을 받지 못했습니다':`${what}에 실패했습니다`;
       $('updateDetail').textContent=d.reason==='update'?'저장된 지금 버전은 그대로 쓸 수 있습니다. 인터넷 연결 후 다시 열면 다시 시도합니다.':'더보기 → 오프라인 지도에서 다시 시도하거나 지도 HTML 파일을 저장하세요.';
@@ -1086,7 +1102,7 @@ window.addEventListener('DOMContentLoaded',()=>{
       <button data-go="navShare" data-tab="receive" id="btPrefs">블루투스로 받기</button>
       <p id="btHint"></p><button data-go="open-trail">이동 기록 확인과 삭제</button>`],
     ['앱 정보','M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 11v5m0-9v.2',`
-      <p>지도 버전 1.8.2 베타 · 하단 메뉴 간소화, 야간 지도, 큰 시설 기호, 설정 통합</p>
+      <p>지도 버전 1.8.3 베타 · 출구 번호와 시설 이름 겹침 완화, 야간 알림 개선, 지도 다시 그리기 최적화</p>
       <button data-go="navOffline">저장 및 업데이트 확인</button><button data-go="sources">지도 자료 출처</button>
       <button id="resetPrefs">설정 초기화</button>`]
   ];
@@ -1103,14 +1119,22 @@ window.addEventListener('DOMContentLoaded',()=>{
     document.body.classList.toggle('big-icons',$('bigSymbols').checked);
     window.DURU.redraw();
   }
+  let resetting=false;
+  function persist(){
+    try{localStorage.setItem(key,JSON.stringify(saved));$('prefStatus').textContent='';return true;}
+    catch{$('prefStatus').textContent='기기에 저장할 수 없어 이번 실행에만 적용됩니다.';return false;}
+  }
   for(const id of Object.keys(defaults)){
     const el=$(id);if(!el)continue;
     const v=saved[id];
     if(el.type==='checkbox'?typeof v==='boolean':[...el.options].some(o=>o.value===v))put(el,v);
     el.addEventListener('change',()=>{
       saved[id]=read(el);
-      try{localStorage.setItem(key,JSON.stringify(saved));}catch{$('prefStatus').textContent='기기에 저장할 수 없어 이번 실행에만 적용됩니다.';}
-      apply();
+      if(resetting)return;
+      persist();
+      // Layer switches already request their own paint. GPS preferences need none.
+      if(id==='mapTheme'||id==='bigSymbols')apply();
+      if(id==='markerLife')window.DURU.redraw();
     });
   }
   media.addEventListener?.('change',apply);apply();
@@ -1137,10 +1161,13 @@ window.addEventListener('DOMContentLoaded',()=>{
   $('btHint').textContent=$('bt-receive')?'휴대폰 설정에서 기기를 페어링하세요. 공유할 때마다 상대를 직접 선택합니다.':'블루투스는 안드로이드 앱 1.8.0 이상에서 지원합니다.';
   $('resetPrefs').onclick=()=>{
     if(!confirm('화면과 기록·공유 설정을 초기화할까요? 저장한 장소, 받은 위치, 계획과 이동 기록은 유지됩니다.'))return;
+    resetting=true;
     for(const [id,value] of Object.entries({...defaults,lowPower:false,largeText:false})){
-      const el=$(id);if(el){put(el,value);el.dispatchEvent(new Event('change'));}
+      const el=$(id);if(el&&read(el)!==value){put(el,value);el.dispatchEvent(new Event('change'));}
     }
-    window.DURU_HEADING?.set(false);sync();window.DURU.toast('설정을 초기화했습니다.');
+    resetting=false;saved={...defaults};apply();
+    window.DURU_HEADING?.set(false);sync();
+    if(persist())$('prefStatus').textContent='설정을 초기화했습니다.';
   };
   prefs.onclick=compact.onclick=full.onclick=async()=>{
     sync();settings.showModal();settings.lastElementChild.scrollTop=0;
