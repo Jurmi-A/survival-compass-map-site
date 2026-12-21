@@ -275,7 +275,8 @@
   function linePath(xy){const s=256*2**camera.z,ox=w/2-camera.x*s,oy=h/2-camera.y*s,n=xy.length;let lx=xy[0]*s+ox,ly=xy[1]*s+oy;ctx.moveTo(lx,ly);for(let i=2;i<n;i+=2){const x=xy[i]*s+ox,y=xy[i+1]*s+oy;if(i===n-2||Math.abs(x-lx)+Math.abs(y-ly)>=1.2){ctx.lineTo(x,y);lx=x;ly=y;}}}
   function inView(xy,margin=70){const p=screen(xy);return p[0]>-margin&&p[0]<w+margin&&p[1]>-margin&&p[1]<h+margin;}
   function roadVisible(r){const s=256*2**camera.z,dx=(w/2+100)/s,dy=(h/2+100)/s;return r.b[2]>camera.x-dx&&r.b[0]<camera.x+dx&&r.b[3]>camera.y-dy&&r.b[1]<camera.y+dy;}
-  function textLabel(text,x,y,size,color,weight='500') {ctx.font=`${weight} ${size}px system-ui, sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.lineWidth=3.8;ctx.strokeStyle='#ffffff';ctx.strokeText(text,x,y);ctx.fillStyle=color;ctx.fillText(text,x,y);}
+  let night=false,largeLabels=false,bigIcons=false;
+  function textLabel(text,x,y,size,color,weight='500') {if(largeLabels)size+=3;ctx.font=`${weight} ${size}px system-ui, sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.lineWidth=3.8;ctx.strokeStyle=night?'#18262e':'#ffffff';ctx.strokeText(text,x,y);ctx.fillStyle=night?'#f0f7fa':color;ctx.fillText(text,x,y);}
   let cardPlaces=[];
   function updatePlaceCards(visible){
     const pointInFrame=p=>{
@@ -309,22 +310,22 @@
     strip.scrollLeft=0;
   }
   function drawBase(){
-    ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);ctx.fillStyle='#a6ddf4';ctx.fillRect(0,0,w,h);
+    ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);ctx.fillStyle=(night?'#0c243c':'#a6ddf4');ctx.fillRect(0,0,w,h);
     // Geographic grid is decorative; all map features use geographic coordinates.
     ctx.strokeStyle='rgba(86,128,118,.025)';ctx.lineWidth=1;
     const step=camera.z<7?2:camera.z<9?1:.25;
     const bl=at(0,h),tr=at(w,0);
     for(let lon=Math.floor(bl[0]/step)*step;lon<tr[0];lon+=step){const x=screen(project(lon,36))[0];ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();}
     for(let lat=Math.floor(bl[1]/step)*step;lat<tr[1];lat+=step){const y=screen(project(127,lat))[1];ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
-    shape(land,'#f3f6ee','#9bc6ba',1.05);
-    if($('showRegions').checked){ctx.setLineDash([3,4]);shape(boundaries,null,'#bdc4b3',.8);ctx.setLineDash([]);}
-    if(camera.z>=7.5){ctx.lineJoin='round';ctx.lineCap='round';ctx.strokeStyle='#78c1e6';ctx.lineWidth=camera.z<10?1:1.6;ctx.beginPath();for(const r of rivers)if(roadVisible(r))linePath(r.xy);ctx.stroke();}
+    shape(land,(night?'#25393e':'#f3f6ee'),(night?'#49818b':'#9bc6ba'),1.05);
+    if($('showRegions').checked){ctx.setLineDash([3,4]);shape(boundaries,null,(night?'#74968f':'#bdc4b3'),.8);ctx.setLineDash([]);}
+    if(camera.z>=7.5){ctx.lineJoin='round';ctx.lineCap='round';ctx.strokeStyle=(night?'#398abb':'#78c1e6');ctx.lineWidth=camera.z<10?1:1.6;ctx.beginPath();for(const r of rivers)if(roadVisible(r))linePath(r.xy);ctx.stroke();}
     for(const overlay of overlays)overlay.drawWalkingRoads?.({ctx,screen,camera,bl,tr});
     const zf=clamp((camera.z-4)/3,.7,1.8);
     const roadLabels=[];
     if($('showRoads').checked){
       // [class, color, width, minimum zoom]; minor classes first so major roads paint on top.
-      const styles=[[4,'#d8dbe1',.8,10],[3,'#c8cedb',1,8],[2,'#bdc4d5',camera.z<7?.55:1.2,0],[1,'#9daac5',camera.z<7?.7:1.5,0],[0,'#d7a558',camera.z<7?.95:2.1,0]];
+      const styles=[[4,(night?'#3b515c':'#d8dbe1'),.8,10],[3,(night?'#475f6c':'#c8cedb'),1,8],[2,(night?'#627885':'#bdc4d5'),camera.z<7?.55:1.2,0],[1,(night?'#829baa':'#9daac5'),camera.z<7?.7:1.5,0],[0,(night?'#e5ad60':'#d7a558'),camera.z<7?.95:2.1,0]];
       ctx.lineJoin='round';ctx.lineCap='round';
       for(const [k,color,width,minZ] of styles){if(camera.z<minZ)continue;ctx.lineWidth=width*zf*(k>=3&&camera.z>=11?1.4:1);ctx.strokeStyle=color;ctx.beginPath();for(const r of roadClasses[k])if(roadVisible(r))linePath(r.xy);ctx.stroke();}
       if(camera.z>=9){const maxK=camera.z>=11?4:camera.z>=10?3:2,s=256*2**camera.z;let count=0;const used=[];for(let k=0;k<=maxK&&count<=35*labelScale;k++)for(const r of roadClasses[k]){if(count>35*labelScale)break;if(!r.n||r.xy.length<8||!roadVisible(r))continue;const m=Math.floor(r.xy.length/4)*2,p=[(r.xy[m]-camera.x)*s+w/2,(r.xy[m+1]-camera.y)*s+h/2];if(p[0]<50||p[0]>w-50||p[1]<140||p[1]>h-160||used.some(a=>Math.hypot(a[0]-p[0],a[1]-p[1])<90))continue;roadLabels.push([r.n,p]);used.push(p);count++;}}
@@ -333,13 +334,13 @@
       ctx.lineJoin='round';ctx.lineCap='butt';const visible=railways.filter(roadVisible),detail=camera.z>=9;
       if(camera.z>=10.5){ctx.setLineDash([3,4]);ctx.strokeStyle='rgba(110,116,124,.55)';ctx.lineWidth=1.2;ctx.beginPath();for(const r of visible)if(r.tunnel&&(r.k!==1||camera.z>=11))linePath(r.xy);ctx.stroke();ctx.setLineDash([]);}
       const surface=visible.filter(r=>!r.tunnel&&(r.k!==1||camera.z>=10));
-      ctx.strokeStyle='#6c7177';ctx.lineWidth=detail?2.4:1;ctx.beginPath();for(const r of surface)linePath(r.xy);ctx.stroke();
-      if(detail){ctx.setLineDash([7,7]);ctx.strokeStyle='#f3f6ee';ctx.lineWidth=1.2;ctx.beginPath();for(const r of surface)linePath(r.xy);ctx.stroke();ctx.setLineDash([]);}
-      if(camera.z>=13){ctx.strokeStyle='#3b4047';ctx.lineWidth=1.6;ctx.beginPath();for(const c of railCrossings){if(!inView(c.xy,10))continue;const p=screen(c.xy),r=c.pedestrian?3:4;ctx.moveTo(p[0]-r,p[1]-r);ctx.lineTo(p[0]+r,p[1]+r);ctx.moveTo(p[0]+r,p[1]-r);ctx.lineTo(p[0]-r,p[1]+r);}ctx.stroke();}
+      ctx.strokeStyle=(night?'#a9b6c2':'#6c7177');ctx.lineWidth=detail?2.4:1;ctx.beginPath();for(const r of surface)linePath(r.xy);ctx.stroke();
+      if(detail){ctx.setLineDash([7,7]);ctx.strokeStyle=(night?'#25393e':'#f3f6ee');ctx.lineWidth=1.2;ctx.beginPath();for(const r of surface)linePath(r.xy);ctx.stroke();ctx.setLineDash([]);}
+      if(camera.z>=13){ctx.strokeStyle=(night?'#c8d8de':'#3b4047');ctx.lineWidth=1.6;ctx.beginPath();for(const c of railCrossings){if(!inView(c.xy,10))continue;const p=screen(c.xy),r=c.pedestrian?3:4;ctx.moveTo(p[0]-r,p[1]-r);ctx.lineTo(p[0]+r,p[1]+r);ctx.moveTo(p[0]+r,p[1]-r);ctx.lineTo(p[0]-r,p[1]+r);}ctx.stroke();}
     }
     // Labels reserve measured boxes so place and facility names never overlap each other.
     const boxes=[];
-    const fits=(text,x,y,size,weight)=>{ctx.font=`${weight} ${size}px system-ui, sans-serif`;const bw=ctx.measureText(text).width/2+4,bh=size/2+3;if(boxes.some(q=>Math.abs(q[0]-x)<bw+q[2]&&Math.abs(q[1]-y)<bh+q[3]))return false;boxes.push([x,y,bw,bh]);return true;};
+    const fits=(text,x,y,size,weight)=>{if(largeLabels)size+=3;ctx.font=`${weight} ${size}px system-ui, sans-serif`;const bw=ctx.measureText(text).width/2+4,bh=size/2+3;if(boxes.some(q=>Math.abs(q[0]-x)<bw+q[2]&&Math.abs(q[1]-y)<bh+q[3]))return false;boxes.push([x,y,bw,bh]);return true;};
     const facilityOn=facilityFilter();
     const big=camera.z>=12.5,visibleFac=camera.z>=10.5?facilities.filter(f=>camera.z>=f.minZ&&facilityOn(f)&&inView(f.xy,20)).sort((a,b)=>a.rank-b.rank):[],showFac=visibleFac.length>0;
     if(!interacting&&!$('mapPlaces').hidden)updatePlaceCards(visibleFac);
@@ -349,13 +350,13 @@
     for(const f of visibleFac){const pos=screen(f.xy),kind=facilityKinds[f.kind];
       // Subway exits are small numbered squares; exits drawn on top of each other are skipped to keep stations readable.
       if(f.kind==='entrance'){
-        if(facilityCenters.some(([x,y])=>Math.hypot(Math.max(0,Math.abs(x-pos[0])-6),Math.max(0,Math.abs(y-pos[1])-6))<11))continue;
+        if(facilityCenters.some(([x,y])=>Math.hypot(Math.max(0,Math.abs(x-pos[0])-6),Math.max(0,Math.abs(y-pos[1])-6))<(bigIcons?14:11)))continue;
         if(exitSpots.some(q=>Math.abs(q[0]-pos[0])<9&&Math.abs(q[1]-pos[1])<9))continue;exitSpots.push(pos);const r=6;ctx.fillStyle=kind[1];ctx.strokeStyle='#fff';ctx.lineWidth=1.2;ctx.beginPath();ctx.roundRect?ctx.roundRect(pos[0]-r,pos[1]-r,r*2,r*2,2):ctx.rect(pos[0]-r,pos[1]-r,r*2,r*2);ctx.fill();ctx.stroke();ctx.font=`700 ${f.exit.length>2?6:8}px system-ui, sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';ctx.fillText(f.exit||'출',pos[0],pos[1]+.5);continue;}
-      const radius=big?9:7;
+      const radius=(big?9:7)*(bigIcons?1.35:1);
       ctx.beginPath();ctx.arc(pos[0],pos[1],radius,0,Math.PI*2);
       const police=f.kind==='police';
       ctx.fillStyle=police?'#fff':kind[1];ctx.fill();ctx.strokeStyle=police?'#bdcbd9':'#fff';ctx.lineWidth=police?1:1.3;ctx.stroke();
-      const scale=f.kind==='police'||(big&&(f.kind==='fire'||f.kind==='school'))?1:radius/10;
+      const scale=f.kind==='police'||(big&&(f.kind==='fire'||f.kind==='school'))?(bigIcons?1.35:1):radius/10;
       ctx.save();ctx.translate(pos[0],pos[1]);ctx.scale(scale,scale);ctx.translate(-8,-8);
       ctx.fillStyle=police?kind[1]:'#fff';ctx.fill(mapSymbols[f.kind],'evenodd');ctx.restore();
       if(big)boxes.push([pos[0],pos[1],radius,radius]);
@@ -369,14 +370,17 @@
       if(camera.z<8.3) for(const r of regions){const p=screen(project(r[1],r[2])),text=r[0].replace('특별자치도',''),size=camera.z<6.2?11:13;if(fits(text,p[0],p[1],size,'600'))textLabel(text,p[0],p[1],size,'#879281','600');}
     }
     for(const [text,p] of roadLabels)if(fits(text,p[0],p[1],10,'500'))textLabel(text,p[0],p[1],10,'#887c58');
-    if(showFac&&camera.z>=11){let count=0;for(const f of visibleFac){if(f.kind==='entrance'||(f.kind!=='station'&&camera.z<13))continue;const pos=screen(f.xy);if(!fits(f.label,pos[0],pos[1]+16,10,'600'))continue;textLabel(f.label,pos[0],pos[1]+16,10,'#4d5a52','600');if(++count>60*labelScale)break;}}
+    if(showFac&&camera.z>=11){let count=0;for(const f of visibleFac){if(f.kind==='entrance'||(f.kind!=='station'&&camera.z<13))continue;const pos=screen(f.xy);if(!fits(f.label,pos[0],pos[1]+(bigIcons?23:19)+(largeLabels?2:0),10,'600'))continue;textLabel(f.label,pos[0],pos[1]+(bigIcons?23:19)+(largeLabels?2:0),10,'#4d5a52','600');if(++count>60*labelScale)break;}}
     for(const overlay of overlays)overlay.drawBase?.({ctx,screen,project,camera,w,h});
     // Sea names are geographic labels, kept away from the mainland.
-    if(camera.z<8){for(const t of [['서해',124.9,35.7],['동해',130.7,37.1],['남해',128,33.8]]){const p=screen(project(t[1],t[2]));ctx.font='12px system-ui';ctx.fillStyle='#87aaa2';ctx.textAlign='center';ctx.fillText(t[0],p[0],p[1]);}}
+    if(camera.z<8){for(const t of [['서해',124.9,35.7],['동해',130.7,37.1],['남해',128,33.8]]){const p=screen(project(t[1],t[2]));ctx.font='12px system-ui';ctx.fillStyle=(night?'#7cb3db':'#87aaa2');ctx.textAlign='center';ctx.fillText(t[0],p[0],p[1]);}}
   }
   function interact(){interacting=true;clearTimeout(settleTimer);settleTimer=setTimeout(()=>{interacting=false;requestDraw();},160);}
   function draw(){
-    const key=[w,h,dpr,...['showRoads','showRegions','showLabels','showWater','showFacilities','showRail','showWalkingRoads'].map(id=>$(id).checked)].join();
+    night=document.body.classList.contains('night-map');
+    largeLabels=document.body.classList.contains('large-text');
+    bigIcons=document.body.classList.contains('big-icons');
+    const key=[w,h,dpr,night,largeLabels,bigIcons,...['showRoads','showRegions','showLabels','showWater','showFacilities','showRail','showWalkingRoads'].map(id=>$(id).checked)].join();
     // The cached map extends beyond the screen so dragging and pinching reveal real map, not blank edges.
     const margin=Math.max(.15,Math.min(.5,(Math.sqrt(8e6/Math.max(1,canvas.width*canvas.height))-1)/2)),mx=Math.round(w*margin),my=Math.round(h*margin);
     const s1=256*2**camera.z,stale=!baseView||baseView.key!==key||Math.abs((baseView.x-camera.x)*s1)>baseView.mx*.9||Math.abs((baseView.y-camera.y)*s1)>baseView.my*.9||Math.abs(camera.z-baseView.z)>1;
@@ -443,7 +447,7 @@
   // Only features drawn at the current zoom can be tapped.
   function nearest(x,y){const site=window.DURU_FIELD?.hit(x,y);if(site)return {p:site,d:0};const facilityOn=facilityFilter();let best=null;const consider=p=>{const q=screen(p.xy),d=Math.hypot(q[0]-x,q[1]-y);if(d<24&&(!best||d<best.d))best={p,d};};for(const p of pins)consider({...p,xy:project(p.lon,p.lat)});for(const f of facilities)if(camera.z>=f.minZ&&facilityOn(f))consider(f);if(!best)for(const p of places)if(camera.z>=p.minZ)consider(p);return best;}
   function closePanel(){selected=null;$('bottomPanel').classList.add('hidden');setNav('navMap');requestDraw();}
-  function setNav(id){for(const el of document.querySelectorAll('.bottom-nav button'))el.classList.toggle('active',el.id===id);}
+  function setNav(id){if(id==='navSaved')id='navMore';for(const el of document.querySelectorAll('.bottom-nav button'))el.classList.toggle('active',el.id===id);}
   function savedPanel(){setNav('navSaved');$('bottomPanel').classList.remove('hidden');$('panelEyebrow').textContent='나만의 지도';$('panelTitle').textContent='내 장소';$('panelSubtitle').textContent=`이 기기에 저장한 장소 ${pins.length}개`;$('panelBody').innerHTML=pins.length?pins.map((p,i)=>`<button class="saved-item" data-pin="${i}"><span class="saved-symbol">●</span><span><strong>${escapeHtml(p.n)}</strong><small>${escapeHtml(pinKinds[p.kind]||'일반 장소')} · ${escapeHtml(p.checkedAt||'확인일 미입력')}</small><small>${p.lat.toFixed(4)}, ${p.lon.toFixed(4)}</small></span><span>↗</span></button>`).join(''):'<div class="empty-state"><span>☆</span><h3>기억하고 싶은 곳을 담으세요</h3><p>도시를 검색하거나 지도 위를 눌러<br>‘내 장소에 저장’을 선택하세요.</p></div>';for(const b of document.querySelectorAll('[data-pin]'))b.onclick=()=>selectPlace(pins[Number(b.dataset.pin)]);}
   function search(){const q=norm($('search').value);$('clearSearch').classList.toggle('hidden',!q);const box=$('searchResults');if(!q){box.classList.add('hidden');$('search').setAttribute('aria-expanded','false');return;}const groups=[[],[],[]];
     for(const p of searchPlaces){
@@ -497,7 +501,7 @@
   $('dataInfo').innerHTML=dataInfo();
   $('dataInfo').lastElementChild.id='connectionInfo';
   if(!standalone){
-    const apkLink=document.createElement('a');apkLink.id='downloadApk';apkLink.className='secondary-button wide';apkLink.href='./duru-android.apk';apkLink.download='생존나침반-1.8.1-베타.apk';apkLink.textContent='안드로이드 앱 1.8.1 베타 설치 파일 받기 · 전국 도보 자료 포함';
+    const apkLink=document.createElement('a');apkLink.id='downloadApk';apkLink.className='secondary-button wide';apkLink.href='./duru-android.apk';apkLink.download='생존나침반-1.8.2-베타.apk';apkLink.textContent='안드로이드 앱 1.8.2 베타 설치 파일 받기 · 전국 도보 자료 포함';
     const apkInfo=document.createElement('p');apkInfo.className='small-note';apkInfo.textContent='안드로이드 8 이상용 직접 설치 파일입니다. 지도 자료가 앱에 포함되어 설치 뒤에는 로그인과 인터넷 연결 없이 실행할 수 있습니다. 기존 내 장소·계획은 각각 백업 후 앱에서 가져오세요.';
     const installGuide=document.createElement('a');
     installGuide.href='https://jurmi-a.github.io/survival-compass-map-site/download.html';
@@ -564,7 +568,7 @@
       else{$('updateTitle').textContent=d.reason==='manual'?'저장한 지도 확인 완료':'지도 저장 완료';$('updateDetail').textContent='인터넷 없이도 이 주소에서 열 수 있습니다.';bannerTimer=setTimeout(()=>banner.classList.add('hidden'),6000);}
     }else{
       $('updateTitle').textContent=d.reason==='update'?'새 버전을 받지 못했습니다':`${what}에 실패했습니다`;
-      $('updateDetail').textContent=d.reason==='update'?'저장된 지금 버전은 그대로 쓸 수 있습니다. 인터넷 연결 후 다시 열면 다시 시도합니다.':'오프라인 메뉴에서 다시 시도하거나 지도 HTML 파일을 저장하세요.';
+      $('updateDetail').textContent=d.reason==='update'?'저장된 지금 버전은 그대로 쓸 수 있습니다. 인터넷 연결 후 다시 열면 다시 시도합니다.':'더보기 → 오프라인 지도에서 다시 시도하거나 지도 HTML 파일을 저장하세요.';
     }
     banner.dataset.key=key;
   }
@@ -1013,4 +1017,134 @@ window.addEventListener('DOMContentLoaded',()=>{
     if(cursor<0&&!steps.hidden)steps.hidden=true;
     drawSites(view);
   }});
+});
+
+// Kept inside app.js so existing Android installations can load the new UI offline.
+window.addEventListener('DOMContentLoaded',()=>{
+  const $=id=>document.getElementById(id);
+  const icon=d=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>';
+  const gear=icon('M10 3h4l.6 2.3 2 .9 2.2-1.1 2 3.5-1.8 1.6v3.6l1.8 1.6-2 3.5-2.2-1.1-2 .9L14 21h-4l-.6-2.3-2-.9-2.2 1.1-2-3.5L5 13.8v-3.6L3.2 8.6l2-3.5 2.2 1.1 2-.9Z M15.4 12a3.4 3.4 0 1 1-6.8 0 3.4 3.4 0 1 1 6.8 0');
+  function button(id,html,label){
+    const b=document.createElement('button');b.id=id;b.innerHTML=html;
+    if(label)b.setAttribute('aria-label',label);return b;
+  }
+  function sheet(id,title){
+    const d=document.createElement('dialog');d.id=id;d.className='prefs-sheet';d.setAttribute('aria-labelledby',id+'Title');
+    d.innerHTML='<header><h2 id="'+id+'Title">'+title+'</h2><button aria-label="'+title+' 닫기">닫기</button></header><div class="prefs-content"></div>';
+    document.body.append(d);d.querySelector('button').onclick=()=>d.close();
+    d.onclick=e=>{if(e.target===d&&e.clientY<d.getBoundingClientRect().top)d.close();};
+    return d;
+  }
+  const more=sheet('moreDialog','더보기'),settings=sheet('settingsDialog','설정');
+  const nav=button('navMore',icon('M4 6h16M4 12h16M4 18h16')+'더보기');
+  nav.setAttribute('aria-haspopup','dialog');$('navOffline').before(nav);
+  const menu=more.lastElementChild;
+  const trail=button('moreTrail',icon('M5 4a2 2 0 1 1 0 4 2 2 0 0 1 0-4M5 8v7a4 4 0 0 0 8 0V9a3 3 0 0 1 6 0v7m-3-3 3 3 3-3')+'이동 기록');
+  const plan=button('morePlan',icon('M8 5H5v16h14V5h-3M9 3h6v4H9zM8 12h8M8 16h6')+'사전 계획');
+  const prefs=button('moreSettings',gear+'설정');
+  trail.onclick=()=>$('open-trail').click();plan.onclick=()=>$('open-plan').click();
+  const heading=$('headingToggle');
+  for(const [b,label] of [[$('navSaved')],[$('routeOpen'),'도보 길찾기'],[trail],[plan],[$('navOffline')],[$('layers')],[heading,'보는 방향'],[prefs]]){
+    if(!b)continue;
+    b.classList.remove('icon-button');
+    if(label)b.append(label);
+    if(b.id==='navOffline')b.append(' 지도');
+    if(b.id==='navSaved')b.childNodes[1].textContent='저장한 장소';
+    menu.append(b);
+    b.addEventListener('click',()=>more.close(),true);
+  }
+  nav.onclick=()=>more.showModal();
+  $('layerPanel').prepend(button('closeLayers','닫기','지도 도구 닫기'));
+  $('closeLayers').onclick=()=>{$('layers').click();nav.focus();};
+  const compact=button('quickSettings',gear,'설정'),full=button('headerSettings',gear,'설정');
+  $('headerExpand').after(compact);$('headerCollapse').before(full);
+  $('headerExpand').querySelector('strong').textContent='장소 검색';
+
+  const items=[
+    ['화면 및 지도','M3 4h18v13H3zM8 21h8m-4-4v4',`
+      <label>지도 색상<select id="mapTheme"><option value="day">주간</option><option value="night">야간</option><option value="auto">기기 설정</option></select></label>
+      <label>큰 글씨<input type="checkbox" data-link="largeText"></label>
+      <label>큰 시설 기호<input type="checkbox" id="bigSymbols"></label>
+      <label>주요 시설<input type="checkbox" data-link="showFacilities"></label>
+      <label>비상급수시설<input type="checkbox" data-link="showWater"></label>
+      <label>철도·역·출구<input type="checkbox" data-link="showRail"></label>
+      <button data-go="layers">도로와 지명 등 지도 표시 관리</button>`],
+    ['위치 및 배터리','M3 6h16v12H3zM22 10v4M7 10v4m4-4v4',`
+      <label>절전 모드<input type="checkbox" data-link="lowPower"></label>
+      <label>이동 기록 간격<select data-link="trackRate"><option value="15">15초</option><option value="60">1분</option><option value="180">3분</option></select></label>
+      <label>배터리 20% 이하에서 최소 3분 간격<input type="checkbox" data-link="trackEco"></label>
+      <label>보는 방향 표시<input type="checkbox" id="prefHeading"></label>
+      <p>방향 센서는 앱을 다시 열면 꺼집니다.</p><button data-go="open-trail">이동 기록 관리</button>`],
+    ['오프라인 및 저장공간','M4 3h16v18H4zM8 7h8M8 12h8M8 17h3',`
+      <p id="usage">저장공간 확인 중</p><button data-go="navOffline">지역별 지도 및 오프라인 저장</button>
+      <button data-go="navOffline" data-focus="exportPins">저장한 장소 백업과 복원</button>`],
+    ['개인정보 및 공유','M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 5v2',`
+      <label>받은 위치 지도에 표시<input type="checkbox" data-link="showReceived"></label>
+      <label>받은 위치 표시 기간<select id="markerLife"><option value="0">계속</option><option value="1">1시간</option><option value="24">하루</option><option value="168">7일</option></select></label>
+      <p>받은 시각부터 계산합니다. 지도에서 숨겨도 받은 목록에 남으며 이미 보낸 카드는 회수되지 않습니다.</p>
+      <button data-go="navShare" data-tab="received">받은 위치 확인과 삭제</button>
+      <button data-go="navShare" data-tab="receive" id="btPrefs">블루투스로 받기</button>
+      <p id="btHint"></p><button data-go="open-trail">이동 기록 확인과 삭제</button>`],
+    ['앱 정보','M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 11v5m0-9v.2',`
+      <p>지도 버전 1.8.2 베타 · 하단 메뉴 간소화, 야간 지도, 큰 시설 기호, 설정 통합</p>
+      <button data-go="navOffline">저장 및 업데이트 확인</button><button data-go="sources">지도 자료 출처</button>
+      <button id="resetPrefs">설정 초기화</button>`]
+  ];
+  settings.lastElementChild.innerHTML=items.map(([name,path,html])=>'<details><summary>'+icon(path)+name+'</summary><div>'+html+'</div></details>').join('')+'<p id="prefStatus" role="status"></p>';
+  const linked=[...settings.querySelectorAll('[data-link]')];
+  const defaults={mapTheme:'day',bigSymbols:false,markerLife:'0',trackRate:'60',trackEco:true,showReceived:true,showRail:true,showWater:true,showFacilities:true,showRoads:true,showLabels:true,showWalkingRoads:true,showRegions:true};
+  const key='duru-settings-v1',media=matchMedia('(prefers-color-scheme: dark)');
+  let saved={};
+  try{const v=JSON.parse(localStorage.getItem(key));if(v&&typeof v==='object')saved=v;}catch{}
+  function put(el,value){if(el.type==='checkbox')el.checked=value;else el.value=value;}
+  const read=el=>el.type==='checkbox'?el.checked:el.value;
+  function apply(){
+    document.body.classList.toggle('night-map',$('mapTheme').value==='night'||($('mapTheme').value==='auto'&&media.matches));
+    document.body.classList.toggle('big-icons',$('bigSymbols').checked);
+    window.DURU.redraw();
+  }
+  for(const id of Object.keys(defaults)){
+    const el=$(id);if(!el)continue;
+    const v=saved[id];
+    if(el.type==='checkbox'?typeof v==='boolean':[...el.options].some(o=>o.value===v))put(el,v);
+    el.addEventListener('change',()=>{
+      saved[id]=read(el);
+      try{localStorage.setItem(key,JSON.stringify(saved));}catch{$('prefStatus').textContent='기기에 저장할 수 없어 이번 실행에만 적용됩니다.';}
+      apply();
+    });
+  }
+  media.addEventListener?.('change',apply);apply();
+  function sync(){
+    for(const el of linked){
+      const other=$(el.dataset.link);el.disabled=!other;
+      if(other)put(el,read(other));
+    }
+    $('prefHeading').disabled=!heading;
+    $('prefHeading').checked=heading?.getAttribute('aria-pressed')==='true';
+  }
+  for(const el of linked)el.onchange=()=>{
+    const other=$(el.dataset.link);put(other,read(el));other.dispatchEvent(new Event('change'));sync();
+  };
+  $('prefHeading').onchange=()=>heading.click();
+  if(heading)new MutationObserver(()=>{$('prefHeading').checked=heading.getAttribute('aria-pressed')==='true';}).observe(heading,{attributeFilter:['aria-pressed']});
+  for(const el of settings.querySelectorAll('[data-go]'))el.onclick=()=>{
+    settings.close();$(el.dataset.go).click();
+    if(el.dataset.tab)document.querySelector('[data-share-tab="'+el.dataset.tab+'"]')?.click();
+    const target=$(el.dataset.focus);
+    if(target){target.closest('details')?.setAttribute('open','');target.scrollIntoView({block:'center'});target.focus();}
+  };
+  $('btPrefs').hidden=!$('bt-receive');
+  $('btHint').textContent=$('bt-receive')?'휴대폰 설정에서 기기를 페어링하세요. 공유할 때마다 상대를 직접 선택합니다.':'블루투스는 안드로이드 앱 1.8.0 이상에서 지원합니다.';
+  $('resetPrefs').onclick=()=>{
+    if(!confirm('화면과 기록·공유 설정을 초기화할까요? 저장한 장소, 받은 위치, 계획과 이동 기록은 유지됩니다.'))return;
+    for(const [id,value] of Object.entries({...defaults,lowPower:false,largeText:false})){
+      const el=$(id);if(el){put(el,value);el.dispatchEvent(new Event('change'));}
+    }
+    window.DURU_HEADING?.set(false);sync();window.DURU.toast('설정을 초기화했습니다.');
+  };
+  prefs.onclick=compact.onclick=full.onclick=async()=>{
+    sync();settings.showModal();settings.lastElementChild.scrollTop=0;
+    $('usage').textContent='저장공간 사용량은 기기 설정에서 확인하세요.';
+    try{const data=await navigator.storage.estimate();if(data.usage>0)$('usage').textContent='웹 저장소 사용량 약 '+(data.usage/1048576).toFixed(1)+' MB · 설치 파일 제외';}catch{}
+  };
 });

@@ -98,12 +98,12 @@
   }
   function missingMessage(missing){
     const labels=missing.map(r=>r.label).join('·');
-    return `${missing[0].message} 오프라인 메뉴에서 ${labels} 자료를 확인하세요.`;
+    return `${missing[0].message} 더보기 → 오프라인 지도에서 ${labels} 자료를 확인하세요.`;
   }
   const dialog=document.createElement('dialog');dialog.id='routeDialog';dialog.className='modal routing-modal';
   dialog.innerHTML=`<div class="modal-card"><div class="modal-header"><div><span class="eyebrow">${standalone?'파일에 포함된 서울 자료':'전국 · 인터넷 없이도 계산'}</span><h2>도보 길찾기</h2></div><button id="routeClose" class="icon-button" aria-label="길찾기 닫기">×</button></div>
     <p class="routing-caution">거리 기준 참고 경로입니다. 현장 통행·안전 여부는 확인되지 않았습니다. 공식 대피 지시와 현장 통제를 우선하세요. 차량·휠체어 길찾기는 지원하지 않습니다.</p>
-    <p class="small-note">자료: © OpenStreetMap contributors · ${esc(index.osmTimestamp||'시각 모름')} · ODbL. ${native?'앱에 전국 도보 자료가 들어 있습니다.':standalone?'이 HTML에는 서울 자료만 들어 있습니다.':'지역 자료를 오프라인 메뉴에서 미리 받을 수 있습니다.'} 직선 ${MAX_ROUTE/1000}km까지 계산합니다.</p>
+    <p class="small-note">자료: © OpenStreetMap contributors · ${esc(index.osmTimestamp||'시각 모름')} · ODbL. ${native?'앱에 전국 도보 자료가 들어 있습니다.':standalone?'이 HTML에는 서울 자료만 들어 있습니다.':'지역 자료를 더보기 → 오프라인 지도에서 미리 받을 수 있습니다.'} 직선 ${MAX_ROUTE/1000}km까지 계산합니다.</p>
     <p class="small-note">지도에서 도로 지점을 누른 뒤 장소 정보의 ‘여기서 출발’ 또는 ‘여기로 걷기’를 선택하세요. 아래 버튼은 현재 선택한 위치를 사용합니다.</p>
     <div class="route-endpoints"><p id="routeStart"></p><p id="routeGoal"></p></div>
     <div class="action-row"><button id="routeSetStart" class="secondary-button">선택 위치 → 출발점</button><button id="routeSetGoal" class="secondary-button">선택 위치 → 목적지</button></div>
@@ -263,7 +263,7 @@
       missing=data.missing;
       nearest=core.snapPoint(data.graph,p,40);
     }
-    catch(e){if(seq===chooseSeq)status(`${e.message} 인터넷에 연결된 상태에서 다시 시도하거나 오프라인 메뉴에서 미리 받아 두세요.`);return;}
+    catch(e){if(seq===chooseSeq)status(`${e.message} 인터넷에 연결된 상태에서 다시 시도하거나 더보기 → 오프라인 지도에서 미리 받아 두세요.`);return;}
     if(seq!==chooseSeq)return;
     const meters=nearest?.offsetMeters;
     if(!nearest){status(missing.length?missingMessage(missing):'40m 안에 계산 가능한 도로 후보를 찾지 못했습니다. 입구나 도로를 더 가까이 선택하세요.');return;}
@@ -393,7 +393,7 @@
     }
     detailView={path,anchor,edges};
     const incomplete=local.size<keys.length;
-    detailHint.textContent=incomplete&&!native&&!standalone?'일부 지역 자료가 없습니다. 오프라인 메뉴에서 해당 시·도를 받아 주세요.':
+    detailHint.textContent=incomplete&&!native&&!standalone?'일부 지역 자료가 없습니다. 더보기 → 오프라인 지도에서 해당 시·도를 받아 주세요.':
       incomplete?'일부 보행로를 읽지 못했습니다.':edges?'이 화면에 도보 자료의 길을 표시했습니다.':
       standalone?'이 파일에는 서울 도보 자료만 들어 있습니다.':'이 화면에 표시할 보행로가 없습니다.';
     api.invalidateBase();

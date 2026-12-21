@@ -160,12 +160,18 @@
     for(const b of el.querySelectorAll('[data-received-map]'))b.onclick=()=>{const r=received.find(r=>r.card.id===b.dataset.receivedMap);if(r){el.close();api.focusPoint(r.card);}};
     for(const b of el.querySelectorAll('[data-received-delete]')){b.disabled=storageLocked;b.onclick=()=>{if(!confirm('이 기기의 받은 카드를 삭제할까요? 다른 사람이 가진 사본은 지워지지 않습니다.'))return;if(persist(received.filter(r=>r.card.id!==b.dataset.receivedDelete))){receivedClocks.delete(b.dataset.receivedDelete);renderReceived();api.redraw();}};}
   }
+  // Expiration only hides local markers. It cannot recall a sent card.
+  function visibleCard(r){
+    const hours=Number($('markerLife')?.value||0);
+    const age=Date.now()-r.receivedAt;
+    return !hours||(age>=0&&age<hours*3600000);
+  }
   $('showReceived').onchange=()=>api.redraw();
-  api.addOverlay({draw({ctx,screen,project}){if(!$('showReceived').checked)return;for(const r of received){const p=screen(project(r.card.lon,r.card.lat));if(p[0]<-20||p[0]>innerWidth+20||p[1]<-20||p[1]>innerHeight+20)continue;
+  api.addOverlay({draw({ctx,screen,project}){if(!$('showReceived').checked)return;for(const r of received){if(!visibleCard(r))continue;const p=screen(project(r.card.lon,r.card.lat));if(p[0]<-20||p[0]>innerWidth+20||p[1]<-20||p[1]>innerHeight+20)continue;
     ctx.save();ctx.translate(...p);ctx.fillStyle=r.card.kind==='goal'?'#a16d22':'#818886';ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();
     if(r.card.kind==='goal'){ctx.moveTo(0,-12);ctx.lineTo(12,0);ctx.lineTo(0,12);ctx.lineTo(-12,0);ctx.closePath();}else ctx.arc(0,0,11,0,Math.PI*2);
     ctx.fill();ctx.stroke();ctx.fillStyle='#fff';ctx.font='700 10px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(r.card.kind==='goal'?'목':'받',0,0);ctx.restore();}},
-    hit(x,y){if(!$('showReceived').checked)return null;const camera=api.state.camera,s=256*2**camera.z,rect=$('map').getBoundingClientRect();for(const r of [...received].reverse()){const p=api.project(r.card.lon,r.card.lat),sx=(p[0]-camera.x)*s+rect.width/2,sy=(p[1]-camera.y)*s+rect.height/2;if(Math.hypot(sx-x,sy-y)<18)return()=>{open('received');el.querySelector(`[data-received="${r.card.id}"]`)?.scrollIntoView({block:'center'});};}return null;}});
+    hit(x,y){if(!$('showReceived').checked)return null;const camera=api.state.camera,s=256*2**camera.z,rect=$('map').getBoundingClientRect();for(const r of [...received].reverse()){if(!visibleCard(r))continue;const p=api.project(r.card.lon,r.card.lat),sx=(p[0]-camera.x)*s+rect.width/2,sy=(p[1]-camera.y)*s+rect.height/2;if(Math.hypot(sx-x,sy-y)<18)return()=>{open('received');el.querySelector(`[data-received="${r.card.id}"]`)?.scrollIntoView({block:'center'});};}return null;}});
   setInterval(()=>{if(document.hidden)return;if(el.open&&tab==='received')renderReceived();if(received.length)api.redraw();},15000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(el.open&&tab==='received')renderReceived();if(received.length)api.redraw();}});
   renderReceived();setTab('send');
