@@ -460,3 +460,56 @@ button.water-row:active{background:#eef8ff}
 
 .night-map .app .attribution #sources,.night-map .app .scale #scaleText{color:#d8f9f2}
 .night-map .app #scaleLine{border-color:#d8f9f2}
+
+/* Facility search shares one entry point and the existing detail panels. */
+#mapHeader .facility-shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:10px}
+#mapHeader .facility-shortcuts button{min-height:68px;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:1px solid #d9e7e5;background:#f1f7f5;color:#143c38;border-radius:14px;font-size:15px;font-weight:650;padding:6px 1px;letter-spacing:-.4px}
+#mapHeader .facility-shortcuts button:active{background:#d6ebe7}
+.facility-shortcuts svg{width:23px;height:23px;stroke:#116358;stroke-linejoin:round;stroke-linecap:round;stroke-width:1.9;fill:none}
+#waterOpen svg{stroke:#026996}#hospitalOpen svg{stroke:#b3332d}
+#mapHeader #homeChip{background:none;color:#175f57;border:0;min-height:48px;width:100%;font-size:14px;font-weight:600}
+#mapHeader:has(#searchResults:not(.hidden)) :is(.facility-shortcuts,#homeChip){display:none}
+.origin-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;line-height:1.45}
+.origin-bar small,#fieldDialog .origin-bar small{color:#314f57;font-size:13px;word-break:keep-all}
+.origin-bar button,#fieldDialog .origin-bar button{flex:none;min-height:48px;background:#e5f3ef;color:#06584d;border-radius:12px;border:0;padding:6px 11px;font-size:14px;font-weight:650}
+#hospitalDialog .water-sheet{display:flex;flex-direction:column;gap:10px;overflow:auto;padding:18px;width:min(490px,100%);height:min(720px,94dvh);color:#15334a}
+#hospitalRows{overflow:auto;min-height:122px;flex:1;overscroll-behavior:contain}
+#hospitalRows .water-row{min-height:56px;align-items:center}
+#hospitalQuery{box-sizing:border-box;font:inherit;padding:10px 12px;width:100%;border:1px solid #b2c7cc;border-radius:12px;min-height:48px;background:white;color:#14344a}
+#siteContent[hidden]{display:none}
+#siteContent>small{display:block;font-size:12px;line-height:1.45}
+#fieldDialog #siteList{max-height:clamp(160px,calc(94dvh - 530px),420px)}
+#siteContent .origin-bar{margin-bottom:6px}
+.large-text #mapHeader .facility-shortcuts button,.large-text .water-row strong,.large-text #fieldDialog .site-row strong{font-size:18px}
+.large-text .origin-bar small,.large-text #fieldDialog .origin-bar small,.large-text .water-row small,.large-text .water-row span{font-size:16px}
+.night-map #mapHeader .facility-shortcuts button,.night-map #mapHeader #homeChip,.night-map .origin-bar button,.night-map #fieldDialog .origin-bar button{color:#d9f5f2;background:#244752;border-color:#41616b}
+.night-map .facility-shortcuts svg{stroke:#8bd9c4}.night-map #waterOpen svg{stroke:#8ad2ff}.night-map #hospitalOpen svg{stroke:#ffaaa2}
+.night-map :is(#fieldDialog,#hospitalDialog,#waterDialog) :is(.modal-card,.water-row,.site-row){background:#162c38;color:#ecf6f6;border-color:#445f69}
+.night-map :is(#fieldDialog,#hospitalDialog,#waterDialog) :is(h2,small,.water-row span,.site-row span,.site-row small,#siteSource,#waterSummary,.origin-bar small){color:#d2e9ed}
+.night-map :is(#fieldDialog,#hospitalDialog,#waterDialog) :is(input,select,textarea,#hospitalQuery){color:#fff;background:#253f4b;border-color:#56747d}
+.night-map :is(#fieldDialog,#hospitalDialog,#waterDialog) input::placeholder{color:#bbd3d6}
+.night-map :is(#fieldDialog,#hospitalDialog,#waterDialog) :is(.water-note,.field-warning){color:#ffebcb;background:#493922}
+@media(max-height:550px) and (orientation:landscape){#mapHeader .facility-shortcuts button{min-height:48px;flex-direction:row;font-size:13px}.facility-shortcuts svg{width:17px;height:17px}}
+
+#fieldDialog.site-quick .field-card>.field-tabs,#siteChoices[hidden],#field-sites>label[hidden]{display:none}
+#siteChoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}
+#fieldDialog #siteChoices button{background:#09665c;color:white;min-height:60px;font-size:16px;font-weight:650;padding:6px 1px;border-radius:12px}
+#fieldDialog.site-quick #siteList{max-height:clamp(160px,calc(94dvh - 455px),460px)}
+#fieldDialog #siteContent .field-row small{flex:auto}
+#hospitalDialog .water-note strong{color:inherit}
+#hospitalDialog .water-note{line-height:1.5;font-size:14px}
+#hospitalRows .water-row strong{overflow-wrap:anywhere;word-break:keep-all}
+#fieldDialog #siteContent button,#waterDialog .water-tabs button{min-height:48px}
+.night-map #fieldDialog .site-row strong,.night-map #fieldDialog #siteCount,.night-map #fieldDialog #siteToggle{color:#d9f4ef}
+.night-map #fieldDialog .field-tabs{background:#274652}
+.night-map #fieldDialog .field-tabs button:not([aria-pressed=true]){color:#e3f0f3}
+.large-text #fieldDialog #siteChoices button{font-size:18px}
+@media(max-height:680px) and (orientation:portrait){
+ .app:has(#mapHeader:not(.hidden)) :is(.legend-trigger,.north-marker){display:none}
+ .app:has(#mapHeader:not(.hidden)) .gps-banner{max-height:calc(100dvh - var(--map-top) - 140px);overflow:auto}
+}
+@media(max-width:359px){
+ #hospitalDialog .water-sheet{padding:14px;gap:7px}
+ #hospitalDialog .water-note{padding:8px}
+ #mapHeader .facility-shortcuts button{letter-spacing:-.7px}
+}
