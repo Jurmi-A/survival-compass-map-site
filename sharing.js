@@ -59,7 +59,7 @@
   let draft=null,generated=null,pending=null,waitingGps=false,tab='send';
   const el=document.createElement('dialog');el.id='shareDialog';el.className='modal sharing-modal';
   el.innerHTML=`<div class="modal-card"><div class="modal-header"><div><span class="eyebrow">선택한 상대에게 한 번씩</span><h2>위치 공유</h2></div><button id="closeShare" class="icon-button" aria-label="위치 공유 닫기">×</button></div>
-    <p class="sharing-caution">카드 만들기·읽기는 오프라인으로 됩니다. 실제 전달에는 선택한 문자·메신저·파일 이동 수단이 필요합니다. 블루투스 직접 연결·실시간 추적 기능은 없습니다.</p>
+    <p class="sharing-caution">위치 카드는 한 번만 전달됩니다. 상대방의 현재 위치나 신원은 확인되지 않습니다.</p>
     <div class="emergency-tabs" role="tablist" aria-label="위치 공유 기능"><button role="tab" data-share-tab="send">보내기</button><button role="tab" data-share-tab="receive">받기</button><button role="tab" data-share-tab="received">받은 위치 <span id="receivedCount"></span></button></div>
     <section id="share-send" role="tabpanel"><label class="stacked-label">보낼 카드 종류<select id="shareKind"><option value="gps">GPS 수신 위치</option><option value="manual">직접 지정한 위치</option><option value="goal">목표·합류 지점</option></select></label>
       <div id="shareGpsActions" class="action-row"><button id="shareRefreshGps" class="secondary-button">GPS 새로 확인</button><button id="shareUseGps" class="secondary-button">최근 GPS 사용</button></div>
@@ -143,7 +143,7 @@
     catch(e){$('shareReceiveStatus').textContent=e instanceof SyntaxError?'카드 자료를 해석하지 못했습니다. 원본 전체를 확인하세요.':e.message;}}
   $('previewShareCard').onclick=()=>preview($('receiveShareText').value);
   $('receiveShareText').oninput=()=>{pending=null;$('shareIncoming').hidden=true;$('shareReceiveStatus').textContent='';};
-  $('importShareCard').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{if(file.size>MAX_BYTES)throw Error('위치 카드 파일은 8KB 이하여야 합니다.');const text=await file.text();$('receiveShareText').value=text;preview(text);}catch(err){pending=null;$('shareIncoming').hidden=true;$('shareReceiveStatus').textContent=err.message;}finally{e.target.value='';}};
+  $('importShareCard').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{if(file.size>MAX_BYTES)throw Error('위치 카드 파일은 8KB 이하여야 합니다.');const text=await file.text();$('receiveShareText').value=text;preview(text);if(!$('shareIncoming').hidden)$('shareIncoming').scrollIntoView({block:'nearest'});}catch(err){pending=null;$('shareIncoming').hidden=true;$('shareReceiveStatus').textContent=err.message;}finally{e.target.value='';}};
   $('acceptShareCard').onclick=()=>{if(!pending)return;
     if(received.some(r=>r.card.id===pending.id)){api.toast('이미 받은 카드입니다. 기존 위치를 바꾸지 않았습니다.');return;}
     if(received.length>=MAX_RECEIVED){api.toast('받은 위치는 50개까지 보관합니다. 필요 없는 카드를 삭제한 뒤 다시 받으세요.');return;}
@@ -175,9 +175,10 @@
     function controls(container,action,title){
       const bar=document.createElement('div');
       bar.className='nearby-bar';
-      bar.innerHTML='<p>두 기기를 Android 설정에서 페어링하세요. 받는 쪽이 먼저 상대를 선택하고 대기합니다. 양쪽 모두 1.8.0 이상 APK가 필요합니다.</p><button class="secondary-button">'+title+'</button><button class="secondary-button">중단</button><p role="status"></p>';
+      bar.innerHTML='<strong>블루투스 · 오프라인</strong><p>두 기기를 설정에서 페어링한 뒤 받는 쪽부터 상대를 선택하세요. 양쪽 모두 1.8.0 이상 APK가 필요합니다.</p><div class="bt-actions"><button class="secondary-button">'+title+'</button><button class="secondary-button">중단</button></div><p role="status"></p>';
       const [begin,stop]=bar.querySelectorAll('button');
       begin.id='bt-'+action;
+      bar.querySelector('strong').textContent=action==='send'?'페어링 기기로 전송':'페어링 기기에서 받기';
       begin.onclick=()=>{
         if(action==='send'&&!generated)return;
         bt.nearbyCard(token,action,action==='send'?cardText(generated):'');
@@ -188,9 +189,11 @@
     controls($('share-receive'),'receive','블루투스 받기');
     controls($('shareGenerated'),'send','블루투스 보내기');
     const report=msg=>el.querySelectorAll('.nearby-bar [role=status]').forEach(n=>n.textContent=msg);
+    el.addEventListener('close',()=>report(''));
     window.__nearbyReply=(msg,text)=>{
+      if(!el.open)return;
       report(msg);
-      if(text&&el.open){setTab('receive');$('receiveShareText').value=text;preview(text);}
+      if(text&&el.open){setTab('receive');$('receiveShareText').value=text;preview(text);if(!$('shareIncoming').hidden)$('shareIncoming').scrollIntoView({block:'nearest'});}
     };
     el.addEventListener('close',()=>bt.nearbyCard(token,'stop',''));
     document.addEventListener('visibilitychange',()=>{if(document.hidden)report('대기가 중단됐습니다. 다시 시작하세요.');});

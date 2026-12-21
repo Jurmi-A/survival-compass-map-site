@@ -316,3 +316,55 @@ button.water-row:active{background:#eef8ff}
 .app:has(#routeGuide:not([hidden])) .trace-steps,.app:has(#bottomPanel:not(.hidden)) .trace-steps{display:none}
 .nearby-bar{padding:10px 12px;border-radius:12px;background:#eef6f3;color:#19363c;margin:10px 0}
 .nearby-bar button{background:white;margin-right:6px}
+
+/* 1.8.1 Field sheets */
+#fieldDialog .field-card{padding:0 16px 14px;scroll-padding-top:68px}
+#fieldDialog .modal-header{top:0;padding:12px 0 6px}
+#fieldDialog .field-tabs{background:#eff4f4;border-radius:14px;padding:4px;margin:6px 0 12px;gap:3px}
+#fieldDialog .field-tabs button{background:transparent;color:#384f56;transition:none;min-height:44px}
+#fieldDialog .field-tabs button[aria-pressed=true]{color:#fff;background:#0a615b}
+#fieldDialog [hidden],.trace-steps[hidden]{display:none!important}
+#fieldDialog .field-warning{font-size:13px;padding:9px 12px}
+#fieldDialog #field-sites .field-row{margin:0 0 4px}
+#fieldDialog #siteToggle{flex:0 0 auto;font-size:13px;color:#00665e;background:transparent;text-decoration:underline;text-underline-offset:4px}
+#fieldDialog #siteCount{font-size:13px}
+#fieldDialog .site-row{grid-template-columns:28px minmax(0,1fr) auto}
+#fieldDialog .site-row>span,#fieldDialog .site-row>button{grid-column:3;grid-row:1/3;color:#00685c;font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#fieldDialog .site-row small{grid-column:2/-1;user-select:text}
+#fieldDialog .site-row:has(>button) small{grid-column:2}
+#fieldDialog .site-row>span{grid-row:1}
+#siteBack{margin-bottom:12px}
+#siteList{max-height:clamp(186px,calc(94dvh - 452px),440px)}
+#fieldDialog .track-summary{background:#edf4f6;padding:16px;border-radius:14px;color:#294955;margin-top:16px}
+#fieldDialog .track-summary.active{background:#e2f7ee;color:#005848}
+#fieldDialog .track-summary strong{font-size:16px}
+#fieldDialog #trackMessage:empty,#fieldDialog #planStatus:empty,.nearby-bar p:empty,#fieldError:empty{display:none}
+#fieldDialog #trackClear,#plans button:last-child{background:#fff2ef;color:#9f3421}
+#fieldDialog #trackStart,#fieldDialog #saveFieldPlan{min-height:50px}
+#fieldDialog #field-plan h3{font-size:16px;margin-top:14px}
+#fieldDialog #destinations .field-row{margin:3px 0}
+#fieldDialog #destinations select{margin:2px 0}
+#fieldDialog .plan-footer{position:sticky;bottom:-14px;background:white;padding:8px 0 14px;border-top:1px solid #d9e4e1;margin-top:8px}
+#fieldDialog #planStatus{margin:0 0 7px;color:#006056;font-size:13px}
+#plans{display:flex;flex-wrap:wrap;gap:6px}
+#plans .field-row{flex:1 1 42%;margin:5px 0}
+#plans .field-row:has(button:last-child:not([hidden])){flex-basis:100%}
+.nearby-bar{border:1px solid #c9e5df;padding:14px}
+.nearby-bar strong{color:#07574e}
+.nearby-bar .bt-actions{display:flex;gap:8px}
+.nearby-bar .bt-actions button{margin:0}
+.nearby-bar .bt-actions button:first-child{flex:1;background:#095e57;color:white}
+.trace-steps{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;bottom:calc(var(--chrome-bottom,92px) + 112px);left:12px;background:#301c49;color:white;border-radius:16px;padding:6px;max-width:calc(100% - 90px)}
+.trace-steps strong{grid-area:1/1/2/4;font-size:12px;text-align:center;padding:4px;font-variant-numeric:tabular-nums}
+.trace-steps button{font-size:13px;min-height:44px;min-width:50px;padding:4px 9px;background:#603b84}
+.trace-steps button:disabled{background:transparent;color:#c1b9ca}
+@media(min-width:760px){.trace-steps{left:50%;transform:translateX(-50%);bottom:130px}}
+@media(max-height:500px){.trace-steps{bottom:76px;left:auto;right:76px;transform:none}.trace-steps strong{padding:0}}
+
+#shareReceiveStatus:empty,#shareActionStatus:empty{display:none}
+#fieldDialog .field-card{scroll-padding-bottom:96px}
+#fieldDialog #siteList{max-height:clamp(180px,calc(94dvh - 476px),420px)}
+#fieldDialog #field-sites>small{display:block;font-size:12px;line-height:1.45}
+#fieldDialog #siteSource{color:#056e65}
+@media(min-width:721px) and (max-width:759px){.trace-steps{left:50%;transform:translateX(-50%);bottom:130px}}
+@media(max-height:550px) and (orientation:landscape){.trace-steps{bottom:calc(var(--chrome-bottom,62px) + 8px);left:auto;right:76px;transform:none}}

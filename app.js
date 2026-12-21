@@ -402,12 +402,20 @@
   function isSaved(p){return pins.some(q=>Math.abs(q.lat-p.lat)<.0001&&Math.abs(q.lon-p.lon)<.0001);}
   function savePins(){try{localStorage.setItem('duru-pins',JSON.stringify(pins));return true;}catch(_){toast('이 브라우저에서는 장소를 보관할 수 없습니다. 내 장소 백업을 이용하세요.');return false;}}
   function updateCount(){$('savedCount').textContent=pins.length||'';}
-  function selectPlace(p,move=true,returnToWater=null){
+  function selectPlace(p,move=true,returnToList=null){
     const water=p.kind==='water'&&p.address?p:p.type==='비상급수시설'&&mappedWater.find(site=>site.lat===p.lat&&site.lon===p.lon);
     if(water)$('showWater').checked=true;
     const isFacility=p.facility===true||Object.values(facilityKinds).some(k=>k[0]===p.type);selected={n:p.n,lon:p.lon,lat:p.lat,type:p.type||'선택한 위치',facility:isFacility,kind:p.kind||'place',note:p.note||'',checkedAt:p.checkedAt||''};if(move)fly(p,p.type==='시·도'?8:isFacility?Math.max(13,Number.isFinite(p.minZ)?p.minZ:13):p.minZ>=10?Math.max(12,p.minZ+.5):10);$('bottomPanel').classList.remove('hidden');$('panelEyebrow').textContent=p.type==='시·도'?'지역':'선택한 장소';$('panelTitle').textContent=p.n;$('panelSubtitle').textContent=p.type==='선택한 위치'?'지도를 눌러 선택한 위치':isFacility?`${p.type} · OpenStreetMap 참고 자료. 운영·개방 여부는 확인되지 않았고 대피시설 지정이 아닙니다.`:'인터넷 없이 이 장소를 다시 찾아보세요';$('panelBody').innerHTML=`<p class="place-coordinates">${p.lat.toFixed(5)}° N &nbsp; ${p.lon.toFixed(5)}° E</p><label class="pin-name">장소 이름<input id="pinName" type="text" maxlength="120" aria-label="장소 이름" value="${escapeHtml(p.n)}"></label><label class="pin-name">분류<select id="pinKind">${Object.entries(pinKinds).map(([key,label])=>`<option value="${key}" ${key===selected.kind?'selected':''}>${label}</option>`).join('')}</select></label><label class="pin-name">메모<textarea id="pinNote" maxlength="300" placeholder="입구·계단·장애물 등 직접 확인한 내용">${escapeHtml(selected.note)}</textarea></label><label class="pin-name">확인일<input id="pinCheckedAt" type="date" value="${escapeHtml(selected.checkedAt)}"></label>${isSaved(p)?'<button id="updatePlace" class="secondary-button wide">저장한 정보 수정</button>':''}<div class="action-row"><button id="savePlace" class="primary-button">${isSaved(p)?'저장한 장소 삭제':'☆ 내 장소에 저장'}</button><button id="copyCoords" class="secondary-button">좌표 복사</button></div>`;
     if(move)waterAnchor=water?{x:camera.x,y:camera.y,z:camera.z,site:water}:null;
     if(p.shelterLabel){
+      // Carry source information while editing without trusting imported pin metadata.
+      Object.defineProperties(selected,{shelterLabel:{value:p.shelterLabel},address:{value:p.address}});
+      if(returnToList){
+        const back=document.createElement('button');
+        back.id='siteBack';back.className='secondary-button wide';
+        back.textContent='‹ 대피시설 목록으로';back.onclick=returnToList;
+        $('panelBody').prepend(back);
+      }
       $('panelEyebrow').textContent=p.shelterLabel+' · 국민안전24';
       $('panelSubtitle').textContent=p.address+' · 개방·진입 가능 여부 미확인';
     }
@@ -418,18 +426,18 @@
       notice.className='water-note';
       notice.textContent=waterWarning;
       $('panelBody').prepend(notice);
-      if(returnToWater){
+      if(returnToList){
         const back=document.createElement('button');
         back.id='waterBack';
         back.className='secondary-button wide';
         back.textContent='‹ 급수시설 목록으로';
-        back.onclick=returnToWater;
+        back.onclick=returnToList;
         $('panelBody').prepend(back);
       }
     }
-    $('savePlace').onclick=()=>{if(isSaved(selected)){if(!confirm('이 기기에 저장한 장소를 삭제할까요? 백업 파일은 변경하지 않습니다.'))return;pins=pins.filter(q=>!(Math.abs(q.lat-selected.lat)<.0001&&Math.abs(q.lon-selected.lon)<.0001));toast('저장한 장소를 삭제했습니다.');}else{readPinFields();pins.push({...selected});toast('내 장소에 저장했습니다.');}savePins();updateCount();selectPlace(selected,false,returnToWater);};
+    $('savePlace').onclick=()=>{if(isSaved(selected)){if(!confirm('이 기기에 저장한 장소를 삭제할까요? 백업 파일은 변경하지 않습니다.'))return;pins=pins.filter(q=>!(Math.abs(q.lat-selected.lat)<.0001&&Math.abs(q.lon-selected.lon)<.0001));toast('저장한 장소를 삭제했습니다.');}else{readPinFields();pins.push({...selected});toast('내 장소에 저장했습니다.');}savePins();updateCount();selectPlace(selected,false,returnToList);};
     function readPinFields(){selected.n=$('pinName').value.trim()||selected.n;selected.kind=$('pinKind').value;selected.note=$('pinNote').value.trim();selected.checkedAt=$('pinCheckedAt').value;}
-    if($('updatePlace'))$('updatePlace').onclick=()=>{const found=pins.find(q=>Math.abs(q.lat-selected.lat)<.0001&&Math.abs(q.lon-selected.lon)<.0001);readPinFields();Object.assign(found,selected);if(savePins())toast('장소 정보를 수정했습니다.');selectPlace(selected,false,returnToWater);};
+    if($('updatePlace'))$('updatePlace').onclick=()=>{const found=pins.find(q=>Math.abs(q.lat-selected.lat)<.0001&&Math.abs(q.lon-selected.lon)<.0001);readPinFields();Object.assign(found,selected);if(savePins())toast('장소 정보를 수정했습니다.');selectPlace(selected,false,returnToList);};
     $('copyCoords').onclick=async()=>{const text=`지도에서 선택한 장소: ${p.n}\n위도 ${p.lat.toFixed(5)}, 경도 ${p.lon.toFixed(5)} (WGS84)\n선택한 장소의 좌표이며 현재 GPS 위치가 아닙니다.`;try{await navigator.clipboard.writeText(text);toast('좌표를 복사했습니다.');}catch(_){toast(text);}};
     setNav('navMap');requestDraw();}
   // Only features drawn at the current zoom can be tapped.
@@ -489,7 +497,7 @@
   $('dataInfo').innerHTML=dataInfo();
   $('dataInfo').lastElementChild.id='connectionInfo';
   if(!standalone){
-    const apkLink=document.createElement('a');apkLink.id='downloadApk';apkLink.className='secondary-button wide';apkLink.href='./duru-android.apk';apkLink.download='생존나침반-1.8.0-베타.apk';apkLink.textContent='안드로이드 앱 1.8.0 베타 설치 파일 받기 · 전국 도보 자료 포함';
+    const apkLink=document.createElement('a');apkLink.id='downloadApk';apkLink.className='secondary-button wide';apkLink.href='./duru-android.apk';apkLink.download='생존나침반-1.8.1-베타.apk';apkLink.textContent='안드로이드 앱 1.8.1 베타 설치 파일 받기 · 전국 도보 자료 포함';
     const apkInfo=document.createElement('p');apkInfo.className='small-note';apkInfo.textContent='안드로이드 8 이상용 직접 설치 파일입니다. 지도 자료가 앱에 포함되어 설치 뒤에는 로그인과 인터넷 연결 없이 실행할 수 있습니다. 기존 내 장소·계획은 각각 백업 후 앱에서 가져오세요.';
     const installGuide=document.createElement('a');
     installGuide.href='https://jurmi-a.github.io/survival-compass-map-site/download.html';
@@ -584,8 +592,8 @@ window.addEventListener('DOMContentLoaded',()=>{
     <div class="modal-header"><h2 id="fieldTitle">대피와 이동</h2><button id="fieldClose" class="icon-button" aria-label="대피와 이동 닫기">×</button></div>
     <div class="field-tabs"><button data-field="sites">대피시설</button><button data-field="trail">이동 기록</button><button data-field="plan">사전 계획</button></div>
     <section id="field-sites">
-      <label>대피시설 유형<select id="siteType">${Object.entries(kinds).map(([k,v])=>'<option value="'+k+'">'+v[0]+'</option>').join('')}</select></label>
-      <p class="field-warning">시설별 용도가 다릅니다. 현재 개방 여부와 통행 가능 여부는 현장 안내를 확인하세요. 목록에 누락이 있을 수 있습니다.</p>
+      <label><select aria-label="대피시설 유형" id="siteType">${Object.entries(kinds).map(([k,v])=>'<option value="'+k+'">'+v[0]+'</option>').join('')}</select></label>
+      <p class="field-warning">재난별 용도가 다릅니다. 개방·통행 여부는 현장에서 확인하세요.</p>
       <input type="search" id="siteQuery" aria-label="대피시설 검색" placeholder="시·군·구, 동네, 시설 이름">
       <div class="field-tabs"><button id="siteMapped"></button><button id="siteAddress"></button></div>
       <div class="field-row"><small id="siteCount" role="status"></small><button id="siteToggle"></button></div>
@@ -593,14 +601,15 @@ window.addEventListener('DOMContentLoaded',()=>{
       <small><a id="siteSource" target="_blank" rel="noopener">국민안전24 ↗</a> · ${db.date} 수집 · 실시간 아님</small>
     </section>
     <section id="field-trail" hidden>
-      <p class="field-warning">앱을 화면에 띄운 동안만 기록합니다. 화면을 끄거나 다른 앱으로 이동하면 멈춥니다. 위치 기록은 이 기기에 저장됩니다.</p>
+      <div class="track-summary"><strong id="trackInfo" role="status"></strong><p id="trackMessage" role="status"></p></div>
+      <p>이 기기에만 기록됩니다. 화면을 끄거나 앱을 벗어나면 멈춥니다.</p>
       <label>GPS 측정 간격<select id="trackRate"><option value="15">15초</option><option value="60" selected>1분</option><option value="180">3분</option></select></label>
       <label class="field-check"><input type="checkbox" id="trackEco" checked>배터리 20% 이하에서 최소 3분 간격</label>
       <small id="trackPower"></small>
       <div class="field-row"><button id="trackStart">기록 시작</button><button id="trackClear">기록 삭제</button></div>
-      <p id="trackInfo" role="status"></p><p id="trackMessage" role="status"></p>
-      <div class="field-row"><button id="trackShow">흔적 보기</button><button id="trackReturn">거꾸로 보기</button></div>
-      <p>보라색 점선은 측정 지점을 이은 흔적입니다. 실제로 이동한 길과 다를 수 있습니다. 끊긴 구간은 연결하지 않습니다.</p>
+
+      <div class="field-row"><button id="trackShow">흔적 보기</button><button id="trackReturn">역순 복귀</button></div>
+      <p>보라색 점선은 측정 지점을 이은 흔적입니다. 실제 보행로와 다를 수 있습니다.</p>
       <p id="returnInfo"></p>
       <div class="field-row"><button id="trackPrev">이전 시점</button><button id="trackNext">다음 시점</button></div>
     </section>
@@ -611,8 +620,8 @@ window.addEventListener('DOMContentLoaded',()=>{
       <div id="plans"></div>
       <h3>물자 수량과 메모</h3>
       <label>식수 · 식량 · 의약품<textarea id="stock" rows="4" maxlength="1200" placeholder="물자별 수량, 보관 위치, 사용기한"></textarea></label>
-      <button id="saveFieldPlan">계획 저장</button>
-      <p id="planStatus" role="status"></p><small>이 기기에만 저장되며 기존 가족 계획 백업에는 포함되지 않습니다.</small>
+      <small>이 기기에만 저장되며 가족 계획 백업에는 포함되지 않습니다.</small>
+      <div class="plan-footer"><p id="planStatus" role="status"></p><button id="saveFieldPlan">계획 저장</button></div>
     </section>
     <p id="fieldError" role="alert"></p>
   </div>`;
@@ -623,12 +632,13 @@ window.addEventListener('DOMContentLoaded',()=>{
     for(const btn of dialog.querySelectorAll('[data-field]'))btn.setAttribute('aria-pressed',String(tab===btn.dataset.field));
     dialog.querySelector('.modal-card').scrollTop=0;
     if(tab==='sites')listSites();
+    if(tab==='plan')renderPlan();
     if(tab==='trail')trackInfo();
   }
   function open(tab){
     for(const id of ['survival','emergencyDialog'])if($(id)?.open)$(id).close();
     if(!$('layerPanel').classList.contains('hidden'))$('layers').click();
-    dialog.showModal();renderPlan();display(tab);
+    dialog.showModal();display(tab);
   }
   function button(text,fn){
     const b=document.createElement('button');b.textContent=text;b.onclick=fn;return b;
@@ -653,23 +663,36 @@ window.addEventListener('DOMContentLoaded',()=>{
     layer=key;markers=[];api.redraw();
     $('siteToggle').textContent=layer===type.value?'기호 숨기기':'지도에 표시';
   }
+  // Keep just one sorted view. Typing and switching tabs never reorder every facility.
+  let ordering=null,results=null;
+  const normalized=new WeakMap();
   function listSites(){
-    const key=type.value, [title,color,sign,path]=kinds[key];
-    const words=query.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    const mapped=[],plain=[];
-    for(const row of db[key]){
-      if(words.length){
-        const hay=(row[0]+' '+row[1]).toLowerCase();
-        if(!words.every(w=>hay.includes(w)))continue;
-      }
-      (row.length===4?mapped:plain).push(row);
-    }
+    const key=type.value, [,color,sign,path]=kinds[key];
+    const text=query.value.toLowerCase().trim().replace(/\s+/g,' ');
     const {camera,center}=api.state,local=camera.z>=10;
-    if(local){
+    const origin=local?key+':'+center.lat+','+center.lon:key;
+    if(ordering?.origin!==origin){
+      const mapped=[],plain=[];
       const factor=Math.cos(center.lat*Math.PI/180);
-      const d=r=>(r[3]-center.lat)**2+((r[2]-center.lon)*factor)**2;
-      mapped.sort((a,b)=>d(a)-d(b));
+      for(const r of db[key]){
+        if(r.length!==4){plain.push(r);continue;}
+        const km=local?111.2*Math.hypot(r[3]-center.lat,(r[2]-center.lon)*factor):null;
+        mapped.push({row:r,km});
+      }
+      if(local)mapped.sort((a,b)=>a.km-b.km);
+      ordering={origin,mapped,plain};results=null;
     }
+    if(results?.text!==text){
+      const words=text.split(' ');
+      const matches=r=>{
+        let hay=normalized.get(r);
+        if(hay===undefined){hay=(r[0]+' '+r[1]).toLowerCase();normalized.set(r,hay);}
+        return words.every(w=>hay.includes(w));
+      };
+      results={text,mapped:text?ordering.mapped.filter(v=>matches(v.row)):ordering.mapped,
+        plain:text?ordering.plain.filter(matches):ordering.plain};
+    }
+    const {mapped,plain}=results;
     const plainTab=plain.length>0&&(addressOnly||!mapped.length);
     $('siteMapped').textContent='지도 '+mapped.length.toLocaleString();
     $('siteAddress').textContent='목록만 '+plain.length.toLocaleString();
@@ -677,25 +700,50 @@ window.addEventListener('DOMContentLoaded',()=>{
     $('siteMapped').setAttribute('aria-pressed',String(!plainTab));
     $('siteAddress').setAttribute('aria-pressed',String(plainTab));
     const rows=plainTab?plain:mapped;
-    $('siteCount').textContent=!rows.length?'검색 결과 없음':plainTab?'좌표 미확인 · 지도 표시 제외':sign+' · '+(local?'지도 중심 거리순':'확대 12부터 표시');
+    $('siteCount').textContent=!rows.length?'검색 결과 없음':plainTab?'좌표 미확인':local?'지도 중심 직선거리':'동네를 확대하면 표시';
     $('siteSource').href='https://www.safekorea.go.kr/safekorea-kor/em/'+path+'.html';
     $('siteToggle').disabled=!db[key].length;
     $('siteToggle').textContent=layer===key?'기호 숨기기':'지도에 표시';
     const list=$('siteList');list.replaceChildren();list.scrollTop=0;
     let offset=0;
     function page(){
-      for(const r of rows.slice(offset,offset+30)){
+      const batch=document.createDocumentFragment();
+      for(const entry of rows.slice(offset,offset+30)){
+        const r=plainTab?entry:entry.row;
         const item=document.createElement(plainTab?'div':'button');
         item.className='site-row';
         const badge=document.createElement('b'),name=document.createElement('strong'),addr=document.createElement('small');
         badge.style.background=color;badge.textContent=sign;name.textContent=r[0];addr.textContent=r[1];
         item.append(badge,name,addr);
-        if(!plainTab)item.onclick=()=>{
-          activate(key);dialog.close();api.selectPlace(asSite(r,key));
-        };
-        list.append(item);
+        if(!plainTab){
+          if(entry.km!==null){
+            const dist=document.createElement('span');
+            dist.textContent=entry.km<1?Math.round(entry.km*1000)+' m':entry.km.toFixed(1)+' km';
+            item.append(dist);
+          }
+          item.onclick=()=>{
+            const top=list.scrollTop,outer=dialog.querySelector('.field-card'),scroll=outer.scrollTop;
+            activate(key);dialog.close();
+            api.selectPlace(asSite(r,key),true,()=>{
+              $('closePanel').click();
+              dialog.showModal();
+              item.focus({preventScroll:true});
+              outer.scrollTop=scroll;list.scrollTop=top;
+            });
+            $('bottomPanel').scrollTop=0;$('panelBody').scrollTop=0;
+          };
+        }else{
+          const copy=button('복사',async()=>{
+            try{await navigator.clipboard.writeText(r[0]+' · '+r[1]);copy.textContent='복사됨';}
+            catch{const range=document.createRange();range.selectNodeContents(addr);
+              const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);
+              $('siteCount').textContent='주소를 길게 눌러 복사하세요.';}
+          });
+          copy.setAttribute('aria-label',r[0]+' 정보 복사');item.append(copy);
+        }
+        batch.append(item);
       }
-      offset+=30;
+      list.append(batch);offset+=30;
       if(offset<rows.length){const more=button('더 보기',()=>{more.remove();page();});list.append(more);}
     }
     page();
@@ -705,21 +753,39 @@ window.addEventListener('DOMContentLoaded',()=>{
   $('siteMapped').onclick=()=>{addressOnly=false;listSites();};
   $('siteAddress').onclick=()=>{addressOnly=true;listSites();};
   $('siteToggle').onclick=()=>{activate(layer===type.value?'':type.value);dialog.close();api.toast(layer?kinds[layer][0]+' · 동네를 확대하세요':'대피시설 기호 숨김');};
+  // Index projected points in zoom-12 tiles once per type.
   const index={};
+  function tileIndex(key,project){
+    const tiles=new Map();
+    for(const row of db[key]){
+      if(row.length!==4)continue;
+      const xy=project(row[2],row[3]);
+      const id=Math.floor(xy[1]*4096)*4096+Math.floor(xy[0]*4096);
+      if(!tiles.has(id))tiles.set(id,[]);
+      tiles.get(id).push({xy,row});
+    }
+    return tiles;
+  }
   function drawSites({ctx,screen,project,camera,w,h}){
     markers=[];
     if(!layer||camera.z<12)return;
-    if(!index[layer])index[layer]=db[layer].filter(r=>r.length===4).map(r=>[project(r[2],r[3]),r]);
+    const tiles=index[layer]??=tileIndex(layer,project);
     const [,color,sign]=kinds[layer],seen=new Set();
     ctx.save();ctx.font='bold 12px system-ui';ctx.textBaseline='middle';ctx.textAlign='center';
     const scale=256*2**camera.z,dx=(w/2+14)/scale,dy=(h/2+14)/scale;
-    for(const [xy,r] of index[layer]){
+    const left=Math.floor((camera.x-dx)*4096),right=Math.floor((camera.x+dx)*4096);
+    const top=Math.floor((camera.y-dy)*4096),bottom=Math.floor((camera.y+dy)*4096);
+    for(let ty=top;ty<=bottom;ty++)for(let tx=left;tx<=right;tx++){
+      const bucket=tiles.get(ty*4096+tx);
+      if(!bucket)continue;
+      for(const {xy,row:r} of bucket){
       if(Math.abs(xy[0]-camera.x)>dx||Math.abs(xy[1]-camera.y)>dy)continue;
       const [x,y]=screen(xy),cell=Math.floor(x/22)+':'+Math.floor(y/22);
       if(seen.has(cell))continue;seen.add(cell);
       markers.push({x,y,row:r});
       ctx.beginPath();ctx.roundRect(x-11,y-11,22,22,6);ctx.fillStyle=color;ctx.fill();
       ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#fff';ctx.fillText(sign,x,y);
+      }
     }
     ctx.restore();
   }
@@ -761,6 +827,11 @@ window.addEventListener('DOMContentLoaded',()=>{
   function trackInfo(){
     $('trackPower').textContent=(power?'배터리 '+Math.round(100*power.level)+'%':'배터리 정보 없음')+' · 측정 간격 '+rate()+'초';
     $('trackInfo').textContent=(running?'기록 중':'정지')+' · '+points.length+' / 4,000개'+(points.length?' · 마지막 '+new Date(points.at(-1).time).toLocaleTimeString('ko-KR'):'');
+    $('trackInfo').parentElement.classList.toggle('active',running);
+    $('trackClear').hidden=!points.length||running;
+    $('trackShow').parentElement.hidden=!points.length||running;
+    $('trackShow').parentElement.nextElementSibling.hidden=!points.length;
+    $('trackPrev').parentElement.hidden=cursor<0;
     $('trackStart').textContent=running?'기록 중지':points.length?'이어서 기록':'기록 시작';
     $('trackShow').textContent=displayTrail?'흔적 숨기기':'흔적 보기';
     for(const id of ['trackShow','trackClear','trackReturn'])$(id).disabled=running||!points.length;
@@ -819,8 +890,9 @@ window.addEventListener('DOMContentLoaded',()=>{
   };
   function review(i){
     if(!points[i])return;
+    if(!$('mapPlaces').hidden)$('placesClose').click();
     displayTrail=true;cursor=i;trackInfo();dialog.close();api.focusPoint(points[i],16);
-    api.toast($('returnInfo').textContent);
+    syncSteps();
   }
   $('trackShow').onclick=()=>{
     displayTrail=!displayTrail;cursor=-1;trackInfo();api.redraw();
@@ -830,26 +902,53 @@ window.addEventListener('DOMContentLoaded',()=>{
   $('trackPrev').onclick=()=>review(cursor-1);
   $('trackNext').onclick=()=>review(cursor+1);
   const steps=document.createElement('div');steps.className='trace-steps';steps.hidden=true;
-  steps.append(button('‹ 이전 지점',()=>review(cursor-1)),button('복귀 종료',()=>{cursor=-1;steps.hidden=true;trackInfo();api.redraw();}));
+  const stepHint=document.createElement('strong');
+  const older=button('‹ 이전',()=>review(cursor-1)),newer=button('다음 ›',()=>review(cursor+1));
+  steps.append(older,stepHint,newer,button('종료',()=>{cursor=-1;syncSteps();trackInfo();api.redraw();}));
   document.querySelector('.app').append(steps);
+  function syncSteps(){
+    steps.hidden=cursor<0;
+    if(cursor<0)return;
+    older.disabled=cursor<=0;newer.disabled=cursor>=points.length-1;
+    const p=points[cursor];
+    stepHint.textContent=(cursor+1)+' / '+points.length+' · '+new Date(p.time).toLocaleTimeString('ko-KR',{hour12:false,hour:'2-digit',minute:'2-digit'})+' · ±'+Math.ceil(p.error)+'m'+(p.gap?' · 구간 시작':'');
+  }
+  const draft={goals:plan.goals.slice(),stock:plan.stock,dirty:false};
+  function markDraft(){
+    draft.dirty=true;
+    $('planStatus').textContent='임시 보관 중 · 앱 종료 전에 저장하세요.';
+  }
+  $('stock').oninput=()=>{draft.stock=$('stock').value;markDraft();};
   function renderPlan(){
     const {pins,selected}=api.state;
-    const options=[selected,...pins,...plan.goals].filter((p,i,a)=>point(p)&&p.kind!=='caution'&&a.findIndex(v=>v&&v.lat===p.lat&&v.lon===p.lon)===i);
-    $('destinations').replaceChildren();$('plans').replaceChildren();$('stock').value=plan.stock;
+    const used=new Set();
+    const options=[selected,...pins,...draft.goals].filter(p=>{
+      if(!point(p)||p.kind==='caution')return false;
+      const key=p.lat+','+p.lon;
+      if(used.has(key))return false;
+      used.add(key);return true;
+    });
+    $('destinations').replaceChildren();$('plans').replaceChildren();$('stock').value=draft.stock;
+    $('planStatus').textContent=draft.dirty?'임시 보관 중 · 앱 종료 전에 저장하세요.':'';
     for(let i=0;i<3;i++){
       const line=document.createElement('div');line.className='field-row';
       const select=document.createElement('select');
       select.setAttribute('aria-label',(i+1)+'차 목적지');
       select.add(new Option((i+1)+'차 목적지 선택',''));
       options.forEach((p,j)=>select.add(new Option((i+1)+'차 · '+p.n+' ('+p.lat.toFixed(4)+', '+p.lon.toFixed(4)+')',String(j))));
-      const ix=options.findIndex(p=>p.lat===plan.goals[i]?.lat&&p.lon===plan.goals[i]?.lon);
+      const ix=options.findIndex(p=>p.lat===draft.goals[i]?.lat&&p.lon===draft.goals[i]?.lon);
       select.value=ix<0?'':String(ix);
       line.append(select,button('보기',()=>{
         const p=options[select.value];if(!p)return;
         dialog.close();api.selectPlace(p);
       }));
       const view=line.lastChild;
-      view.disabled=select.value==='';select.onchange=()=>{view.disabled=select.value==='';$('planStatus').textContent='계획 저장을 눌러 변경을 보관하세요.';};
+      view.disabled=select.value==='';select.onchange=()=>{
+        view.disabled=select.value==='';
+        const p=options[select.value];
+        draft.goals[i]=p?{n:p.n,lon:p.lon,lat:p.lat}:null;markDraft();
+      };
+      view.setAttribute('aria-label',(i+1)+'차 목적지 보기');
       $('destinations').append(line);
     }
     $('saveFieldPlan').onclick=()=>{
@@ -857,7 +956,7 @@ window.addEventListener('DOMContentLoaded',()=>{
         const p=options[s.value];return p?{n:p.n,lon:p.lon,lat:p.lat}:null;
       });
       const next={...plan,goals,stock:$('stock').value};
-      if(save(planKey,next)){Object.assign(plan,next);$('planStatus').textContent='목적지와 물자 메모를 저장했습니다.';}
+      if(save(planKey,next)){Object.assign(plan,next);draft.dirty=false;$('planStatus').textContent='목적지와 물자 메모를 저장했습니다.';}
     };
     const routes=()=>{
       $('plans').replaceChildren();
@@ -876,7 +975,9 @@ window.addEventListener('DOMContentLoaded',()=>{
           }
         }
         const remove=button('삭제',()=>{if(confirm(label+' 경로를 삭제할까요?'))update(null);});
-        show.disabled=remove.disabled=!route;
+        show.hidden=remove.hidden=!route;
+        show.setAttribute('aria-label',label+' 경로 보기 전환');
+        remove.setAttribute('aria-label',label+' 경로 삭제');
         line.append(button(label+(route?' 교체':' 저장'),()=>{
           const result=window.DURU_ROUTING?.state.result;
           if(result?.status!=='found'||result.points.length<2||result.points.length>30000||!result.points.every(point)){
@@ -889,13 +990,16 @@ window.addEventListener('DOMContentLoaded',()=>{
     };
     routes();
   }
+  const projectedLines=new WeakMap();
   api.addOverlay({draw(view){
     const {ctx,project,screen}=view;
     function trace(line,color,dash){
       if(!line?.length)return;
+      let coords=projectedLines.get(line);
+      if(!coords){coords=line.map(p=>project(p.lon,p.lat));projectedLines.set(line,coords);}
       ctx.save();ctx.beginPath();
-      for(const [i,p] of line.entries()){
-        const xy=screen(project(p.lon,p.lat));if(!i||p.gap)ctx.moveTo(...xy);else ctx.lineTo(...xy);
+      for(let i=0;i<line.length;i++){
+        const xy=screen(coords[i]);if(!i||line[i].gap)ctx.moveTo(...xy);else ctx.lineTo(...xy);
       }
       ctx.setLineDash(dash);ctx.lineWidth=6;ctx.strokeStyle='white';ctx.stroke();ctx.lineWidth=3;ctx.strokeStyle=color;ctx.stroke();
       for(const p of [line[0],line.at(-1),line===points?line[cursor]:null]){
@@ -906,7 +1010,7 @@ window.addEventListener('DOMContentLoaded',()=>{
     }
     if(shown>=0)trace(plan.routes[shown],'#007969',[]);
     if(displayTrail)trace(points,'#8434ac',[8,5]);
-    steps.hidden=cursor<0;steps.firstChild.disabled=cursor<=0;steps.firstChild.textContent=cursor===0?'첫 기록':'‹ 이전 지점';
+    if(cursor<0&&!steps.hidden)steps.hidden=true;
     drawSites(view);
   }});
 });
