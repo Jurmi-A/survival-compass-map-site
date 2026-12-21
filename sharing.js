@@ -169,5 +169,39 @@
   setInterval(()=>{if(document.hidden)return;if(el.open&&tab==='received')renderReceived();if(received.length)api.redraw();},15000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(el.open&&tab==='received')renderReceived();if(received.length)api.redraw();}});
   renderReceived();setTab('send');
+  const bt=window.DuruNative;
+  if(window.DURU_ANDROID&&typeof bt?.nearbyCard==='function'){
+    const token=bt.sessionToken();
+    function controls(container,action,title){
+      const bar=document.createElement('div');
+      bar.className='nearby-bar';
+      bar.innerHTML='<p>두 기기를 Android 설정에서 페어링하세요. 받는 쪽이 먼저 상대를 선택하고 대기합니다. 양쪽 모두 1.8.0 이상 APK가 필요합니다.</p><button class="secondary-button">'+title+'</button><button class="secondary-button">중단</button><p role="status"></p>';
+      const [begin,stop]=bar.querySelectorAll('button');
+      begin.id='bt-'+action;
+      begin.onclick=()=>{
+        if(action==='send'&&!generated)return;
+        bt.nearbyCard(token,action,action==='send'?cardText(generated):'');
+      };
+      stop.onclick=()=>bt.nearbyCard(token,'stop','');
+      if(action==='receive')container.prepend(bar);else container.append(bar);
+    }
+    controls($('share-receive'),'receive','블루투스 받기');
+    controls($('shareGenerated'),'send','블루투스 보내기');
+    const report=msg=>el.querySelectorAll('.nearby-bar [role=status]').forEach(n=>n.textContent=msg);
+    window.__nearbyReply=(msg,text)=>{
+      report(msg);
+      if(text&&el.open){setTab('receive');$('receiveShareText').value=text;preview(text);}
+    };
+    el.addEventListener('close',()=>bt.nearbyCard(token,'stop',''));
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)report('대기가 중단됐습니다. 다시 시작하세요.');});
+  }else{
+    const hint=document.createElement('p');
+    hint.className='small-note';
+    hint.textContent='블루투스 송수신에는 1.8.0 이상 Android 설치 파일이 필요합니다.';
+    const link=document.createElement('a');
+    link.href='https://jurmi-a.github.io/survival-compass-map-site/download.html';
+    link.textContent=' 설치 안내 ↗';link.target='_blank';link.rel='noopener';
+    hint.append(link);$('share-receive').append(hint);
+  }
   window.DURU_SHARING={parse,cleanCard,cardText,open,get received(){return received.map(r=>({...r,card:{...r.card}}));}};
 })();

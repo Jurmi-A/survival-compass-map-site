@@ -100,10 +100,10 @@ dialog button{background:#ddf7ef;margin-top:12px}
 <p class="lead">전국 도보 지도와 비상급수시설, 재난별 행동요령을 휴대폰에 담아두세요. 설치 후에는 가입이나 인터넷 연결 없이 사용할 수 있어요.</p>
 <div id="kakao" class="note" hidden>카카오톡에서 설치가 안 되면 메뉴에서 ‘다른 브라우저로 열기’를 선택하거나 이 페이지 주소를 복사해 Chrome에서 열어 주세요.<br><button data-copy>페이지 주소 복사</button></div>
 <div class="row install">
-<a class="btn primary" id="apk" href="./duru-android.apk" download="생존나침반-1.7.1-베타.apk"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Android 앱 다운로드</a>
+<a class="btn primary" id="apk" href="./duru-android.apk" download="생존나침반-1.8.0-베타.apk"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Android 앱 다운로드</a>
 <a class="btn" href="./">웹 지도 열기 ↗</a>
 </div>
-<p class="meta">v1.7.1 베타　·　32.7 MB　·　Android 8 이상</p>
+<p class="meta">v1.8.0 베타　·　33.5 MB　·　Android 8 이상</p>
 <div class="shortcut"><a href="#how">설치 방법 ↓</a><button data-copy>링크 복사</button></div>
 <div class="qr"><img src="./download-qr.png" alt="다운로드 페이지 QR 코드"><div><strong>휴대폰으로 열기</strong>카메라로 QR 코드를 스캔하세요.<br><a href="#how">설치 방법 보기 ↓</a></div></div>
 </div>
@@ -126,9 +126,10 @@ dialog button{background:#ddf7ef;margin-top:12px}
 <details id="integrity"><summary>설치 파일 확인하기 · SHA-256</summary><p>받은 APK를 선택하면 이 페이지의 배포 파일과 같은지 비교합니다. 파일은 기기에서만 읽습니다.</p>
 <label for="check">APK 선택</label> <input type="file" id="check" accept=".apk">
 <output id="verify" aria-live="polite"></output>
-<p class="small">v1.7.1 · 32688968 바이트</p><code id="digest">1d4e13cf7bea26e77dda57b545453b5241b4c126441b4dc4c458996e0946edcc</code>
+<p class="small">v1.8.0 · 33471304 바이트</p><code id="digest">a5328575ba8f22569c049393540bb6f3527be61ef468d90bd51f36ba518a002e</code>
 <p class="small">해시가 같아도 배포처의 신뢰성까지 보장하지는 않습니다.</p></details>
 <details><summary>업데이트 내역</summary>
+<p><b>1.8.0</b>　재난별 대피시설 검색, 이동 기록과 복귀, 사전 계획, GPS 간격 설정을 추가했습니다. 페어링한 두 기기의 블루투스 위치 카드 교환은 새 APK에서만 지원합니다.</p>
 <p><b>1.7.1</b>　설치 안내와 QR 코드, APK 확인 기능을 추가했습니다.</p>
 <p><b>1.7.0</b>　생존 모드에서 상황별 목표와 최근 GPS 수신 정보를 볼 수 있습니다.</p>
 <p><b>1.6.1</b>　급수시설 주소 검색과 목록 복귀를 개선했습니다.</p>
@@ -172,12 +173,12 @@ $('check').onchange=async e=>{
   const f=e.target.files[0],out=$('verify');
   out.textContent='';
   if(!f)return;
-  if(f.size!==32688968){out.textContent='파일 크기가 다릅니다. 설치하지 말고 버전을 확인하세요.';return;}
+  if(f.size!==33471304){out.textContent='파일 크기가 다릅니다. 설치하지 말고 버전을 확인하세요.';return;}
   out.textContent='확인 중…';
   try{
     const bytes=await crypto.subtle.digest('SHA-256',await f.arrayBuffer());
     const hex=Array.from(new Uint8Array(bytes),v=>v.toString(16).padStart(2,'0')).join('');
-    if($('check').files[0]===f)out.textContent=hex===$('digest').textContent?'일치합니다. v1.7.1 배포 파일과 같습니다.':'파일이 다릅니다. 설치하지 마세요.';
+    if($('check').files[0]===f)out.textContent=hex===$('digest').textContent?'일치합니다. v1.8.0 배포 파일과 같습니다.':'파일이 다릅니다. 설치하지 마세요.';
   }catch{if($('check').files[0]===f)out.textContent='이 브라우저에서 확인하지 못했습니다.';}
 };
 for(let i=0;i<32;i++){

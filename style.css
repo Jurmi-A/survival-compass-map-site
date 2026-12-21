@@ -276,3 +276,43 @@ button.water-row:active{background:#eef8ff}
 .low-power #emergencyDialog .info-note a{color:#a6e8e0}
 #guideBack{scroll-margin-top:80px;min-height:46px;font-size:16px;font-weight:700;color:#80efd3;background:transparent}
 #guideBack[hidden]{display:none}
+
+/* Offline field tools */
+.field-tools,.field-tabs,.field-row{display:flex;align-items:center;gap:7px;margin:10px 0}
+.field-tools button,.field-tabs button,.field-row>*{flex:1;min-width:0}
+.field-tools button,#fieldDialog button,.trace-steps button,.nearby-bar button{font-weight:680;border:none;background:#e5f2ee;color:#124b44;border-radius:12px;font-size:14px;min-height:46px;padding:8px 10px;word-break:keep-all}
+#fieldDialog .field-card{width:min(510px,100%);background:white;color:#122f36;padding:18px;max-height:94dvh;overflow:auto;word-break:keep-all}
+#fieldDialog .modal-header{margin:0}
+#fieldDialog h2{font-size:21px;margin:0}
+#fieldDialog h3{margin:18px 0 6px}
+#fieldDialog button[aria-pressed=true],#fieldDialog #saveFieldPlan,#fieldDialog #trackStart{background:#095e57;color:white}
+#fieldDialog button:disabled{opacity:.52}
+#fieldDialog section[hidden],.trace-steps[hidden]{display:none}
+#fieldDialog label{font-size:14px;font-weight:650}
+#fieldDialog input:not([type=checkbox]),#fieldDialog select,#fieldDialog textarea{display:block;font-size:16px;padding:10px;min-height:46px;width:100%;border:1px solid #bdccce;border-radius:12px;background:white;color:#19363c;margin:6px 0}
+#fieldDialog .field-row select{flex:3}
+#fieldDialog p,.nearby-bar p{font-size:14px;line-height:1.55;margin:9px 0}
+#fieldDialog small{color:#435f67;font-size:13px}
+#fieldDialog .field-warning{padding:10px 12px;border-radius:12px;background:#fff3da;color:#704314}
+#siteList{max-height:36dvh;overflow:auto;overscroll-behavior:contain;margin-bottom:10px}
+#fieldDialog .site-row{display:grid;grid-template-columns:28px minmax(0,1fr);gap:4px 10px;align-items:center;background:white;color:#14353e;width:100%;border-radius:0;padding:13px 0;border-bottom:1px solid #dae7e8;text-align:left;overflow-wrap:anywhere}
+#fieldDialog .site-row b{grid-row:1/3;color:white;border-radius:8px;text-align:center;line-height:28px}
+#fieldDialog .site-row small{grid-column:2;font-weight:400}
+#fieldDialog .site-row strong{font-size:15px}
+#fieldDialog #fieldError{color:#932825}
+#fieldDialog #saveFieldPlan{width:100%}
+.trace-steps{position:absolute;left:12px;bottom:172px;z-index:6;display:flex;gap:6px}
+.trace-steps button{color:white;background:#592581}
+.trace-steps button:disabled{background:#61576a}
+.logging #navEmergency::before{content:'●';color:#dc4634}
+#survival #survivalField{color:#a8edda}
+@media(max-width:355px){.field-tools button,#fieldDialog button{padding:6px;font-size:13px}#fieldDialog .field-card{padding:12px}}
+
+#trackPower{display:block;margin:8px 0}
+#fieldDialog .modal-header{position:sticky;top:-18px;background:white;z-index:1;padding:5px 0}
+#fieldDialog .field-check{display:flex;gap:8px;align-items:center;min-height:44px}
+#fieldDialog .field-check input{width:20px;height:20px}
+#fieldDialog .field-tabs button{padding-inline:5px}
+.app:has(#routeGuide:not([hidden])) .trace-steps,.app:has(#bottomPanel:not(.hidden)) .trace-steps{display:none}
+.nearby-bar{padding:10px 12px;border-radius:12px;background:#eef6f3;color:#19363c;margin:10px 0}
+.nearby-bar button{background:white;margin-right:6px}
