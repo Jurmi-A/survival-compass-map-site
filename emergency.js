@@ -44,8 +44,8 @@
     ],avoid:['지도에서 풍향·오염 확산을 추정하지 마세요.','일반 마스크나 수건만으로 유해가스를 막을 수 있다고 판단하지 마세요.'],sources:[['행정안전부 · 화학사고재난 행동요령','https://safekorea.go.kr/safekorea-kor/acts/nacts/action-guide.do?actsHeaderTitle=%ED%99%94%ED%95%99%EC%82%AC%EA%B3%A0%EC%9E%AC%EB%82%9C&category=chemicalAccidentDisaster&menuSn=4'],['행정안전부 · 화학공격 행동요령','https://www.safekorea.go.kr/safekorea-kor/acts/nacts/action-guide.do?category=stateOfEmergency&menuSn=4']]}
   };
   const el=document.createElement('dialog');el.id='emergencyDialog';el.className='modal emergency-modal';
-  el.innerHTML=`<div class="modal-card"><div class="modal-header"><div><span class="eyebrow">연결이 끊기기 전에</span><h2>재난 대비</h2></div><button id="closeEmergency" class="icon-button" aria-label="재난 대비 닫기">×</button></div><p class="emergency-warning">이 지도는 경보·안전 경로·시설의 개방 상태를 확인하지 못합니다. 실제 대피에서는 재난문자·정부 재난방송·현장 통제를 우선 확인하세요.</p><div id="emergencyStatus" class="emergency-status" role="status"></div><div class="emergency-tabs" role="tablist" aria-label="재난 대비 기능"><button role="tab" data-tab="guide">행동요령</button><button role="tab" data-tab="position">위치 설명</button><button role="tab" data-tab="plan">가족·준비</button></div>
-  <section id="emergency-guide" role="tabpanel"><div class="hazard-chips">${Object.entries(guides).map(([id,g])=>`<button data-hazard="${id}">${g.name}</button>`).join('')}</div><article id="hazardGuide" class="guide-card"></article><div class="info-note"><strong>전국 공식 대피시설 목록은 아직 포함되지 않았습니다.</strong><p>지도에 표시가 없다고 주변에 시설이 없는 것은 아닙니다. 평상시에 공식 자료와 실제 입구·계단·운영 여부를 확인한 뒤 ‘내 장소’에 대안까지 저장하세요. 지도상의 지명과 일반 건물은 대피시설 인증이 아닙니다. 이 지도에는 높이 정보가 없어 높은 대피지를 판정할 수 없습니다.</p><p><a href="https://www.safekorea.go.kr/" target="_blank" rel="noopener">국민안전24에서 시설 확인 ↗ (온라인 필요)</a></p><p><a href="https://www.data.go.kr/data/15021098/standard.do" target="_blank" rel="noopener">민방위 대피시설 공개 자료 ↗</a></p></div><p class="source-date">행동요령 확인일: 2026-11-15. 오프라인 사본이며 최신 경보가 아닙니다.</p></section>
+  el.innerHTML=`<div class="modal-card"><div class="modal-header"><div><span class="eyebrow">연결이 끊기기 전에</span><h2>재난 대비</h2></div><button id="closeEmergency" class="icon-button" aria-label="재난 대비 닫기">×</button></div><button id="survivalOpen"><span>생존 모드</span>상황별 지도 · GPS · 목표 방향 <b>›</b></button><p class="emergency-warning">이 지도는 경보·안전 경로·시설의 개방 상태를 확인하지 못합니다. 실제 대피에서는 재난문자·정부 재난방송·현장 통제를 우선 확인하세요.</p><div id="emergencyStatus" class="emergency-status" role="status"></div><div class="emergency-tabs" role="tablist" aria-label="재난 대비 기능"><button role="tab" data-tab="guide">행동요령</button><button role="tab" data-tab="position">위치 설명</button><button role="tab" data-tab="plan">가족·준비</button></div>
+  <section id="emergency-guide" role="tabpanel"><button id="guideBack" hidden>‹ 생존 모드로</button><div class="hazard-chips">${Object.entries(guides).map(([id,g])=>`<button data-hazard="${id}">${g.name}</button>`).join('')}</div><article id="hazardGuide" class="guide-card"></article><div class="info-note"><strong>전국 공식 대피시설 목록은 아직 포함되지 않았습니다.</strong><p>지도에 표시가 없다고 주변에 시설이 없는 것은 아닙니다. 평상시에 공식 자료와 실제 입구·계단·운영 여부를 확인한 뒤 ‘내 장소’에 대안까지 저장하세요. 지도상의 지명과 일반 건물은 대피시설 인증이 아닙니다. 이 지도에는 높이 정보가 없어 높은 대피지를 판정할 수 없습니다.</p><p><a href="https://www.safekorea.go.kr/" target="_blank" rel="noopener">국민안전24에서 시설 확인 ↗ (온라인 필요)</a></p><p><a href="https://www.data.go.kr/data/15021098/standard.do" target="_blank" rel="noopener">민방위 대피시설 공개 자료 ↗</a></p></div><p class="source-date">행동요령 확인일: 2026-11-15. 오프라인 사본이며 최신 경보가 아닙니다.</p></section>
   <section id="emergency-position" role="tabpanel" hidden><div id="positionStatus" class="position-status"></div><button id="emergencyGps" class="primary-button wide">GPS 한 번 확인</button><label class="reference-choice">거리 계산 기준<select id="referenceSource"><option value="manual">직접 지정한 기준점</option><option value="gps">최근 GPS 수신 위치</option></select></label><div class="action-row"><button id="useMapCenter" class="secondary-button">지도 중심을 수동 기준점으로</button><button id="useSelected" class="secondary-button">선택 장소를 기준점으로</button></div><p class="small-note">수동 기준점은 현재 위치가 아닙니다. GPS도 수신 시각·오차를 직접 확인하세요. 오차 숫자는 기기 추정값이며 교란·잘못된 위치를 배제하지 못합니다. 표지판·주변 지형과 대조하세요. 5분 지난 GPS는 거리 계산에 사용하지 않습니다.</p><div id="referenceInfo"></div><label class="stacked-label">위치 설명 메모<textarea id="rescueNote" maxlength="500" placeholder="예: 국가지점번호 표지판 번호, 전봇대 번호표, 도로명 표지판, 건물 이름·입구, 인원·부상 상태"></textarea></label><p class="small-note">지점번호·전봇대 번호는 현장 표지판에 적힌 그대로 옮겨 적으세요. 이 앱은 국가지점번호를 계산하지 않습니다.</p><textarea id="locationCard" class="location-card" readonly aria-label="복사할 위치 설명"></textarea><button id="copyLocationCard" class="primary-button wide">위치 설명 복사</button><p class="small-note">복사만 합니다. 구조 요청이 접수되거나 위치가 자동 전송되지 않습니다. 통화·문자에는 전화망이 필요합니다.</p><div class="action-row"><a class="secondary-button emergency-call" href="tel:119">119 전화 앱 열기</a><a class="secondary-button emergency-call" href="tel:112">112 전화 앱 열기</a></div><div id="pinDistances"></div></section>
   <section id="emergency-plan" role="tabpanel" hidden><label class="stacked-label">가족 합류·연락 계획<textarea id="familyPlan" maxlength="1500" placeholder="1차/2차 합류 장소, 만나지 못했을 때의 약속, 이동 지원이 필요한 가족, 비상 연락처"></textarea></label><button id="saveFamilyPlan" class="primary-button wide">이 기기에 계획 저장</button><button id="paperPlan" class="secondary-button wide">종이·화면 캡처용 카드</button><div id="paperCard" class="paper-card" hidden></div><p class="small-note">가족에게 자동 공유되지 않습니다. 평상시에 함께 확인하고 종이로도 보관하세요.</p><div class="settings-row"><label><input type="checkbox" id="largeText">큰 글씨</label><label><input type="checkbox" id="lowPower">절전 표시</label></div><p class="small-note">절전 표시는 화면 해상도·애니메이션을 줄입니다. 밝기와 기기 절전 설정은 직접 조절하세요.</p><h3>비상 준비 확인</h3><div id="preparednessChecklist">${checklist.map((text,i)=>`<label class="checklist-row"><input type="checkbox" data-check="${i}">${text}</label>`).join('')}</div><div class="action-row"><button id="exportPlan" class="secondary-button">계획·설정 백업</button><label class="secondary-button file-label" for="importPlan">계획 불러오기</label><input id="importPlan" type="file" accept="application/json,.json" hidden></div><p class="small-note">장소·메모는 ‘오프라인 → 내 장소 백업’에서 별도로 보관하세요. 브라우저 자료를 지우면 이 기기의 계획도 사라질 수 있습니다.</p></section></div>`;
   document.body.append(el);
@@ -53,7 +53,7 @@
   const gpsBanner=document.createElement('div');gpsBanner.id='gpsBanner';gpsBanner.className='gps-banner hidden';document.querySelector('.app').append(gpsBanner);
   const north=document.createElement('div');north.className='north-marker';north.textContent='↑ N · 진북';north.title='지도 위쪽이 북쪽입니다. 기기 나침반이 아닙니다.';document.querySelector('.app').append(north);
   function persist(){try{localStorage.setItem(KEY,JSON.stringify(state));return true;}catch(_){api.toast('저장 공간에 기록하지 못했습니다. 계획을 파일로 백업하세요.');return false;}}
-  function prefs(){document.body.classList.toggle('large-text',state.large);document.body.classList.toggle('low-power',state.low);$('largeText').checked=state.large;$('lowPower').checked=state.low;api.resize();}
+  function prefs(){document.body.classList.toggle('large-text',state.large);document.body.classList.toggle('low-power',state.low||document.body.classList.contains('surviving'));$('largeText').checked=state.large;$('lowPower').checked=state.low;api.resize();}
   function time(ts){return new Date(ts).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',hour12:false});}
   function freshGps(){const p=api.state.gps;return p&&validPoint(p)&&Number.isFinite(p.timestamp)&&Date.now()-p.timestamp>=0&&Date.now()-p.timestamp<=300000?p:null;}
   function reference(){return source==='gps'?freshGps():state.reference;}
@@ -83,7 +83,7 @@
   function status(){const fileMode=!!window.IS_STANDALONE||location.protocol==='file:'||location.protocol==='content:',ready=api.state.offlineReady;const label=window.DURU_ANDROID?'앱에 포함됨':fileMode?'파일에 포함됨':ready?'이 브라우저에서 확인됨':'확인되지 않음';$('emergencyStatus').textContent=`지도 저장: ${label} · 기기 네트워크 표시: ${navigator.onLine?'연결됨 (인터넷 보장 아님)':'오프라인'}`;}
   function showSection(id){section=id;for(const p of ['guide','position','plan'])$('emergency-'+p).hidden=p!==id;for(const b of el.querySelectorAll('[data-tab]')){const active=b.dataset.tab===id;b.setAttribute('aria-selected',String(active));b.classList.toggle('active',active);}if(id==='position')renderPosition();}
   function showGuide(id){const g=guides[id];$('hazardGuide').innerHTML=`<h3>${esc(g.title)}</h3><p class="guide-first">${esc(g.body)}</p><div class="guide-jump" aria-label="행동요령 항목">${g.sections.map(([title],i)=>`<button data-guide-jump="guide-${id}-${i}">${i+1}. ${esc(title)}</button>`).join('')}</div>${g.sections.map(([title,items],i)=>`<section class="guide-section" id="guide-${id}-${i}"><h4><span>${i+1}</span>${esc(title)}</h4><ul>${items.map(text=>`<li>${esc(text)}</li>`).join('')}</ul></section>`).join('')}<aside class="guide-avoid"><h4>피해야 할 행동</h4><ul>${g.avoid.map(text=>`<li>${esc(text)}</li>`).join('')}</ul></aside><footer class="guide-sources"><strong>공식 자료를 요약한 오프라인 안내</strong><p>확인: 2026-11-15 · 최신 경보와 현장 지시가 우선합니다. 아래 원문 링크는 인터넷 연결이 필요합니다.</p>${g.sources.map(([label,url])=>`<a href="${esc(url)}" target="_blank" rel="noopener">${esc(label)} ↗</a>`).join('')}</footer>`;for(const b of el.querySelectorAll('[data-hazard]')){const active=b.dataset.hazard===id;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));}for(const b of $('hazardGuide').querySelectorAll('[data-guide-jump]'))b.onclick=()=>$(b.dataset.guideJump).scrollIntoView({block:'start',behavior:'auto'});}
-  $('navEmergency').onclick=()=>{status();$('familyPlan').value=state.plan;for(const c of el.querySelectorAll('[data-check]'))c.checked=state.checked.includes(+c.dataset.check);showSection(section);el.showModal();};
+  $('navEmergency').onclick=()=>{if(activeMode)return openSurvival();status();$('familyPlan').value=state.plan;for(const c of el.querySelectorAll('[data-check]'))c.checked=state.checked.includes(+c.dataset.check);showSection(section);el.showModal();};
   $('closeEmergency').onclick=()=>el.close();el.addEventListener('click',e=>{if(e.target===el)el.close();});
   for(const b of el.querySelectorAll('[data-tab]'))b.onclick=()=>showSection(b.dataset.tab);
   for(const b of el.querySelectorAll('[data-hazard]'))b.onclick=()=>showGuide(b.dataset.hazard);
@@ -102,5 +102,138 @@
   $('exportPlan').onclick=()=>{state.plan=$('familyPlan').value.trim();const text=JSON.stringify({app:'두루지도 대비계획',version:1,state},null,2);if(window.DURU_SAVE_BACKUP){window.DURU_SAVE_BACKUP('생존나침반-대비계획.json',text);return;}const blob=new Blob([text],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='생존나침반-대비계획.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),15000);};
   $('importPlan').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{if(f.size>100000)throw Error('계획 파일이 너무 큽니다.');const doc=JSON.parse(await f.text());if(doc.app!=='두루지도 대비계획'||doc.version!==1)throw Error('생존나침반 대비계획 파일이 아닙니다.');const next=validate(doc.state);if(state.plan&&!confirm('현재 대비 계획과 설정을 가져온 파일로 바꿀까요? 기존 계획은 먼저 백업하는 것이 좋습니다.')){e.target.value='';return;}state=next;if(persist()){prefs();$('familyPlan').value=state.plan;for(const c of el.querySelectorAll('[data-check]'))c.checked=state.checked.includes(+c.dataset.check);api.toast('대비 계획을 불러왔습니다.');}}catch(err){api.toast(err.message);}e.target.value='';};
   setInterval(()=>{updateGpsBanner();if(el.open){status();if(section==='position')renderPosition();}},15000);
+  // Situation choices stay in memory. Never infer shelter status from a facility type.
+  const scenarios={...guides,water:{name:'단수'}};
+  const targets=new Map();
+  let activeMode='',mode='air',oldLayers=null,battery=null;
+  const dashboard=document.createElement('dialog');
+  dashboard.id='survival';
+  dashboard.setAttribute('aria-labelledby','survivalTitle');
+  dashboard.innerHTML=`<div class="survival-wrap">
+    <header><h2 id="survivalTitle">생존 모드</h2><span id="survivalCharge">잔량 미확인</span><button id="survivalExit">종료</button></header>
+    <div class="survival-options" role="group" aria-label="상황 선택">${Object.entries(scenarios).map(([key,g])=>`<button data-scenario="${key}">${g.name}</button>`).join('')}</div>
+    <p id="survivalLimit"></p>
+    <section><div class="survival-line"><strong>마지막 GPS</strong><button id="survivalGps">한 번 측정</button></div>
+    <output id="survivalCoords"></output><p id="survivalAge"></p></section>
+    <section><label for="survivalTarget" id="targetLabel"></label>
+    <select id="survivalTarget"></select><p id="survivalBearing"></p></section>
+    <div class="survival-actions"><button id="survivalGuide"></button><button id="survivalMap">지도 보기</button></div>
+    <p class="survival-foot">지도 해상도와 효과를 줄였습니다. 지도에서 하단 상황 버튼을 누르면 돌아옵니다. 목표는 이번 실행 중에만 유지됩니다.</p>
+  </div>`;
+  document.body.append(dashboard);
+  const situationButton=$('navEmergency'), navLabel=situationButton.lastChild;
+  const layerIds=['showWater','showFacilities','showRail'];
+  function setMode(next){
+    const entering=!activeMode;
+    if(activeMode==='water'&&next!=='water')layerIds.forEach((id,i)=>$(id).checked=oldLayers[i]);
+    if(next==='water'&&activeMode!=='water'){
+      oldLayers=layerIds.map(id=>$(id).checked);
+      layerIds.forEach(id=>$(id).checked=id==='showWater');
+    }
+    activeMode=next;
+    navLabel.textContent=next?scenarios[next].name+' 모드':'재난 대비';
+    document.body.classList.toggle('surviving',!!next);
+    if(entering||!next)prefs();else api.redraw();
+  }
+  function choices(){
+    const {selected,pins}=api.state;
+    return [selected,...pins].filter((p,i,list)=>validPoint(p)&&p.kind!=='caution'&&list.findIndex(q=>q&&q.lat===p.lat&&q.lon===p.lon)===i);
+  }
+  function refreshFix(){
+    if(!dashboard.open)return;
+    const p=api.state.gps, target=targets.get(mode);
+    const age=p&&window.DURU_MONOTONIC&&Number.isFinite(p.fixElapsedMs)?
+      window.DURU_MONOTONIC()-p.fixElapsedMs:p?Date.now()-p.timestamp:NaN;
+    const usable=!lastError&&validPoint(p)&&age>=0&&age<120000&&Number.isFinite(p.accuracy)&&!jumpText();
+    $('survivalCoords').textContent=validPoint(p)?p.lat.toFixed(5)+', '+p.lon.toFixed(5):'수신 기록 없음';
+    $('survivalAge').textContent=[lastError,validPoint(p)?
+      (usable?ageText(Date.now()-age):'현재 위치로 사용 불가')+' · 추정 오차 '+Math.round(p.accuracy)+' m':!lastError?'필요할 때만 위치를 측정하세요.':'',jumpText()].filter(Boolean).join(' · ');
+    let message='지도에서 장소를 누르거나 저장한 장소를 선택하세요.';
+    if(target){
+      message='거리와 방향을 보려면 GPS를 다시 측정하세요.';
+      if(usable){
+        const {distance,bearing}=measure(p,target);
+        message=distance<=Math.max(p.accuracy,5)?'GPS 오차 범위 안 · 현장에서 위치 확인':
+          '직선 '+distanceText(distance)+' · 진북 기준 '+Math.round(bearing)%360+'° · 경로 아님';
+      }
+    }
+    $('survivalBearing').textContent=message;
+    $('survivalCharge').textContent=battery&&Number.isFinite(battery.level)?'배터리 '+Math.round(battery.level*100)+'%':'잔량 미확인';
+  }
+  function renderMode(){
+    setMode(mode);
+    for(const button of dashboard.querySelectorAll('[data-scenario]'))button.setAttribute('aria-pressed',String(button.dataset.scenario===mode));
+    const water=mode==='water';
+    $('survivalLimit').textContent=water?'급수시설을 강조합니다. 급수·음용 여부는 현장 확인이 필요합니다.':
+      ({air:'민방위 대피시설 자료 없음',earthquake:'지진 옥외대피장소 자료 없음',tsunami:'고도·해일 대피소 자료 없음',flood:'고도·실시간 침수 자료 없음',chemical:'오염 범위·풍향 자료 없음'})[mode]+' · 직접 지정한 목표만 강조합니다. 안전 여부는 미확인입니다.';
+    $('survivalGuide').textContent=water?'급수시설 찾기':'행동요령';
+    $('targetLabel').textContent=scenarios[mode].name+' 시 목표';
+    const points=choices(),saved=targets.get(mode);
+    if(saved&&!points.some(p=>p.lat===saved.lat&&p.lon===saved.lon))points.push(saved);
+    const input=$('survivalTarget');
+    input.replaceChildren(new Option('목표 지정 안 함',''));
+    for(const [i,p] of points.entries())input.add(new Option(p.n+' · '+p.lat.toFixed(4)+', '+p.lon.toFixed(4),String(i)));
+    const index=points.findIndex(p=>p.lon===saved?.lon&&p.lat===saved?.lat);
+
+    input.value=index<0?'':String(index);
+    input.onchange=()=>{
+      if(input.value==='')targets.delete(mode);
+      else targets.set(mode,{...points[+input.value]});
+      refreshFix();api.redraw();
+    };
+    refreshFix();
+  }
+  function openSurvival(){
+    if(el.open)el.close();
+    dashboard.showModal();
+    clearInterval(fixTimer);fixTimer=setInterval(refreshFix,5000);
+    dashboard.scrollTop=0;
+    renderMode();
+    if(!battery&&navigator.getBattery)navigator.getBattery().then(b=>{battery=b;refreshFix();}).catch(()=>{});
+  }
+  $('survivalOpen').onclick=openSurvival;
+  $('guideBack').onclick=openSurvival;
+  el.addEventListener('close',()=>{$('guideBack').hidden=true;});
+  for(const b of dashboard.querySelectorAll('[data-scenario]'))b.onclick=()=>{mode=b.dataset.scenario;renderMode();};
+  $('survivalGps').onclick=()=>{
+    if(!navigator.geolocation||(!isSecureContext&&!location.protocol.startsWith('file'))){
+      lastError='이 환경에서 GPS를 사용할 수 없습니다.';refreshFix();return;
+    }
+    $('locate').click();
+  };
+  $('survivalMap').onclick=()=>{
+    dashboard.close();
+    const p=targets.get(mode);
+    if(p)api.focusPoint(p,14);
+    else if(mode==='water'&&api.state.camera.z<12)api.toast('동네를 확대하면 급수시설이 표시됩니다.');
+  };
+  $('survivalExit').onclick=()=>{dashboard.close();setMode('');};
+  $('survivalGuide').onclick=()=>{
+    dashboard.close();
+    if(mode==='water'){$('waterOpen').click();return;}
+    $('familyPlan').value=state.plan;
+    for(const c of el.querySelectorAll('[data-check]'))c.checked=state.checked.includes(+c.dataset.check);
+    status();showSection('guide');showGuide(mode);el.showModal();
+    $('guideBack').hidden=false;
+    $('guideBack').scrollIntoView({block:'start'});
+    $('guideBack').focus({preventScroll:true});
+  };
+  for(const event of ['duru-position','duru-position-start','duru-position-error'])window.addEventListener(event,refreshFix);
+  document.addEventListener('visibilitychange',refreshFix);
+  let fixTimer;
+  dashboard.addEventListener('close',()=>clearInterval(fixTimer));
+
+  api.addOverlay({draw({ctx,project,screen}){
+    const target=targets.get(activeMode);
+    if(!target)return;
+    const [x,y]=screen(project(target.lon,target.lat));
+    ctx.save();
+    ctx.beginPath();ctx.arc(x,y,22,0,2*Math.PI);
+    ctx.strokeStyle='white';ctx.lineWidth=8;ctx.stroke();
+    ctx.strokeStyle='#006a65';ctx.lineWidth=4;ctx.stroke();
+    ctx.fillStyle='#003e3b';ctx.fillRect(x-37,y+24,74,24);
+    ctx.fillStyle='white';ctx.textAlign='center';ctx.font='bold 12px system-ui';
+    ctx.fillText(scenarios[activeMode].name+' 목표',x,y+40,70);ctx.restore();
+  }});
   showGuide('air');prefs();window.DURU_PREP={measure,validate,get state(){return {...state};}};
 })();

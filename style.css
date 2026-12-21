@@ -241,3 +241,38 @@ button.water-row:active{background:#eef8ff}
   #waterRows{min-height:0;flex:1 0 96px}
   .water-sheet .modal-header h2{font-size:17px}
 }
+
+/* Compact, high contrast situation dashboard */
+#survivalOpen{display:flex;width:100%;align-items:center;gap:10px;border:0;border-radius:15px;padding:14px;background:#0b242a;color:#d0e4e7;font-size:13px;word-break:keep-all}
+#survivalOpen span{font-weight:750;font-size:16px;color:#80efd3}
+#survivalOpen b{margin-left:auto;font-size:22px}
+.surviving #navEmergency{background:#103338;color:#90f6de}
+#survival{box-sizing:border-box;position:fixed;inset:0;width:100%;height:100%;max-height:none;max-width:none;overflow:auto;overscroll-behavior:contain;border:0;padding:0;margin:0;background:#050b0e;color:#f3f8f9;color-scheme:dark}
+#survival::backdrop{background:#050b0e}
+.survival-wrap{margin:auto;max-width:520px;padding:max(20px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bottom));display:grid;gap:16px;word-break:keep-all}
+#survival header,.survival-line{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#survival h2{font-size:22px;margin:0;color:white}
+#survival button,#survival select{background:#162329;color:#e3edee;border:1px solid #304046;border-radius:12px;font-size:15px;font-weight:650;min-height:46px;padding:8px 12px}
+#survival button:focus-visible,#survival select:focus-visible{outline:3px solid #facc71}
+#survivalCharge{font-size:13px;color:#9fd3cc;margin-left:auto}
+.survival-options,.survival-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#survival [aria-pressed=true],#survival #survivalMap{background:#78e3cb;color:#042620;border-color:transparent}
+#survival section{background:#101a20;border-radius:18px;padding:16px;min-width:0}
+#survival section strong,#survival label{font-size:15px;font-weight:700;color:#b4eee2}
+#survival p{font-size:14px;line-height:1.55;margin:8px 0 0;color:#c8d6dc}
+#survival #survivalLimit{margin:0;color:#ffda98}
+#survival output{display:block;margin-top:12px;font-size:clamp(18px,5.4vw,25px);font-weight:700;letter-spacing:.2px;font-variant-numeric:tabular-nums}
+#survival select{display:block;width:100%;margin-top:12px;text-overflow:ellipsis}
+#survival .survival-foot{font-size:13px;color:#9bafb7;margin:0}
+.survival-actions{grid-template-columns:1fr 1fr}
+#survival .survival-actions button{min-height:52px;font-size:16px}
+@media(max-width:355px){.survival-wrap{padding:14px;gap:12px}#survival button{padding:6px}#survival h2{font-size:18px}}
+
+.low-power #emergencyDialog .guide-card{background:#101a20;color:#edf5fa}
+.low-power #emergencyDialog .guide-first,.low-power #emergencyDialog .emergency-tabs button:not(.active){background:#213539;color:#ddf8f1}
+.low-power #emergencyDialog .guide-avoid{background:#402f20;color:#ffead0}
+.low-power #emergencyDialog .emergency-status,.low-power #emergencyDialog .eyebrow{color:#b2d2c9}
+.low-power #emergencyDialog .icon-button,.low-power #emergencyDialog .secondary-button{color:#153530;background:#dfefea}
+.low-power #emergencyDialog .info-note a{color:#a6e8e0}
+#guideBack{scroll-margin-top:80px;min-height:46px;font-size:16px;font-weight:700;color:#80efd3;background:transparent}
+#guideBack[hidden]{display:none}
