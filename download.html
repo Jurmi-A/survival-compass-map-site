@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b252f">
+<title>생존나침반 베타 다운로드 · 대한민국 오프라인 지도</title>
+<meta name="description" content="지도와 전국 도보 자료를 한 번에 설치하세요. 회원가입 없이 비상급수시설과 재난 행동요령을 찾을 수 있습니다.">
+<meta property="og:title" content="생존나침반 · Android 앱 다운로드">
+<meta property="og:description" content="통신이 끊겨도 볼 수 있는 대한민국 지도. 설치 안내와 웹 지도를 확인하세요.">
+<meta property="og:image" content="https://jurmi-a.github.io/survival-compass-map-site/icon-192.png">
+<link rel="icon" href="./icon.svg">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.6 system-ui,'Malgun Gothic',sans-serif;color:#132f38;background:#f6f8f6;word-break:keep-all;overflow-wrap:anywhere;letter-spacing:-.025em}
+h1,h2,p,figure{margin:0}
+button,a,label{touch-action:manipulation}
+a{color:inherit;text-underline-offset:4px}
+button,.btn{font:inherit;color:inherit;cursor:pointer;background:none;display:inline-flex;gap:9px;align-items:center;justify-content:center;border:0;border-radius:13px;padding:10px 15px;min-height:46px;text-decoration:none;font-weight:660}
+:focus-visible{outline:3px solid #e99738;outline-offset:3px}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.wrap{width:min(1080px,90%);margin:auto}
+.dark{background:#0b252f;color:white;position:relative;isolation:isolate;overflow:hidden}
+header,header a,.row,.brand,footer{display:flex;align-items:center;gap:12px}
+header,footer{justify-content:space-between}
+header{height:82px;border-bottom:1px solid #ffffff21}
+.brand{font-size:20px;font-weight:780;text-decoration:none;letter-spacing:-.06em}
+.brand img{width:37px}
+header button{border:1px solid #ffffff38;font-size:14px}
+.hero{display:grid;grid-template-columns:1.15fr 1fr;align-items:center;gap:30px;padding:48px 0 50px}
+.kicker{display:flex;align-items:center;gap:10px;font-size:14px;color:#88e5ca;font-weight:680}
+.kicker:before{content:'';width:26px;height:2px;background:#74dbc3}
+h1{font-size:clamp(42px,4.6vw,66px);line-height:1.2;letter-spacing:-.068em;margin:18px 0 20px}
+h1 span{color:#86ebcf}
+.lead{color:#ccdadf;font-size:18px;max-width:440px;line-height:1.7}
+.row{flex-wrap:wrap}
+.install{margin-top:30px}
+.btn{border:1px solid #95b2b866;padding:15px 22px}
+.primary{background:#87efd1;color:#062e30;border-color:transparent}
+.primary:hover{background:#afffe7}
+.meta{color:#acc2cc;margin:12px 0 0;font-size:14px;font-variant-numeric:tabular-nums}
+.shortcut{display:none}.qr{margin-top:32px;display:flex;align-items:center;gap:17px;font-size:14px;color:#b8cdd3}
+.qr img{width:100px;border-radius:10px}
+.qr strong{display:block;color:white;font-size:16px;margin-bottom:4px}
+.qr a{color:#93efdb}
+.preview{display:grid;justify-items:center;gap:20px;position:relative}
+#terrain{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);width:980px;height:980px;z-index:-1;stroke:#6aded1;opacity:.12;stroke-width:1;pointer-events:none}
+.phone{border:7px solid #06151b;border-radius:36px;width:244px;box-shadow:0 0 0 2px #637d85,0 22px 45px #00111891;overflow:hidden;background:#fff;aspect-ratio:393/812}
+.phone img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+.tabs{display:flex;gap:3px;border-radius:30px;padding:4px;background:#06202af2;border:1px solid #ffffff30}
+.tabs button{border-radius:24px;font-size:14px;padding:8px 15px;color:#cadbe1}
+.tabs [aria-pressed=true]{color:#052d2f;background:#94ebd5}
+.note{margin-top:18px;background:#ffedbc;border-radius:12px;color:#352506;padding:14px;font-size:15px}
+.note button{padding:5px 0;text-decoration:underline}
+#feedback{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#fff;color:#163940;border-radius:14px;box-shadow:0 4px 30px #0003;z-index:4;max-width:92%;width:max-content}
+#feedback:not(:empty){padding:12px 20px}
+.info{max-width:860px;padding:54px 0}
+h2{font-size:27px;letter-spacing:-.055em}
+ol{padding:0;list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:22px 0}
+li{border:1px solid #d9e4df;border-radius:18px;background:white;padding:20px;font-size:15px;color:#425960}
+li svg{width:32px;height:32px;stroke-width:1.5;color:#067661}
+li strong{display:block;font-size:18px;margin:10px 0 5px;color:#142e37}
+.small{color:#52696d;font-size:14px}
+.help{margin-top:32px}
+details{border-top:1px solid #d6dfdd;padding:0 2px}
+summary{font-size:17px;font-weight:680;padding:18px 0;cursor:pointer;display:flex;align-items:center;justify-content:space-between}
+summary::after{content:'+';font-size:21px;color:#087561}
+details[open] summary::after{content:'−'}
+details p{margin-bottom:15px}
+code{display:block;font-size:13px;word-break:break-all;letter-spacing:0;background:#e2eee9;padding:13px;border-radius:10px;margin:10px 0}
+input{max-width:100%;font:inherit}
+#verify{display:block;color:#075c4c;margin:12px 0;font-weight:bold}
+footer{padding:22px 0 38px;border-top:1px solid #d6dfdd;font-size:14px;flex-wrap:wrap}
+footer button{color:#075e52}
+dialog{border:0;border-radius:20px;padding:24px;width:min(420px,92vw);text-align:center;color:#0b252f}
+dialog::backdrop{background:#03191ecc}
+dialog img{display:block;width:min(100%,260px);margin:5px auto}
+dialog input{width:100%;padding:12px;border-radius:10px;border:1px solid #b5ceca;font-size:14px}
+dialog button{background:#ddf7ef;margin-top:12px}
+@media(max-width:780px){
+ header{height:68px}.brand{font-size:18px;gap:8px}.brand img{width:32px}header button{padding:7px 12px}
+ .hero{grid-template-columns:1fr;gap:38px;padding:36px 0}.copy{max-width:480px;margin:auto;width:100%}
+ h1{font-size:clamp(34px,9vw,45px);margin:14px 0}.lead{font-size:16px}.install{gap:10px;margin-top:22px}
+ .btn{width:100%;padding:13px}.meta{text-align:center;font-size:13px}.qr{display:none}.shortcut{display:flex;justify-content:center;gap:18px;align-items:center;margin-top:10px;font-size:14px;color:#a5efdc}.shortcut button{font-size:14px;padding:0}
+ .preview{display:flex;flex-direction:column-reverse;align-items:center}.phone{width:230px}
+ .info{padding:34px 0}ol{grid-template-columns:1fr;gap:10px}li{padding:18px 18px 18px 63px;position:relative}li svg{position:absolute;left:16px}li strong{margin:0 0 4px}
+ .tabs button{padding:7px 12px}.kicker{font-size:13px}
+}
+</style>
+</head>
+<body>
+<main>
+<div class="dark">
+<header class="wrap"><a href="./" class="brand"><img src="./icon.svg" alt="">생존나침반</a>
+<button id="share"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="m9 10 6-4M9 14l6 4"/></svg>공유</button></header>
+<div class="wrap hero">
+<div class="copy">
+<p class="kicker">대한민국 오프라인 재난 대비 지도</p>
+<h1>통신이 끊겨도<br><span>길을 찾을 수 있게</span></h1>
+<p class="lead">전국 도보 지도와 비상급수시설, 재난별 행동요령을 휴대폰에 담아두세요. 설치 후에는 가입이나 인터넷 연결 없이 사용할 수 있어요.</p>
+<div id="kakao" class="note" hidden>카카오톡에서 설치가 안 되면 메뉴에서 ‘다른 브라우저로 열기’를 선택하거나 이 페이지 주소를 복사해 Chrome에서 열어 주세요.<br><button data-copy>페이지 주소 복사</button></div>
+<div class="row install">
+<a class="btn primary" id="apk" href="./duru-android.apk" download="생존나침반-1.7.1-베타.apk"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Android 앱 다운로드</a>
+<a class="btn" href="./">웹 지도 열기 ↗</a>
+</div>
+<p class="meta">v1.7.1 베타　·　32.7 MB　·　Android 8 이상</p>
+<div class="shortcut"><a href="#how">설치 방법 ↓</a><button data-copy>링크 복사</button></div>
+<div class="qr"><img src="./download-qr.png" alt="다운로드 페이지 QR 코드"><div><strong>휴대폰으로 열기</strong>카메라로 QR 코드를 스캔하세요.<br><a href="#how">설치 방법 보기 ↓</a></div></div>
+</div>
+<figure class="preview">
+<svg id="terrain" viewBox="-500 -500 1000 1000" aria-hidden="true"></svg>
+<div class="phone"><img id="shot" src="./download-map.png" alt="부산 일대의 도로와 시설이 표시된 지도"></div>
+<figcaption class="tabs" aria-label="앱 화면 미리보기"><button data-shot="map" aria-pressed="true">지도</button><button data-shot="survival" aria-pressed="false">생존 모드</button><button data-shot="water" aria-pressed="false">급수시설</button></figcaption>
+</figure>
+</div></div>
+<div class="wrap info" id="how">
+<h2>처음 설치한다면</h2>
+<ol>
+<li><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg><strong>1. APK 받기</strong>안드로이드에서 다운로드 버튼을 누르세요. 카톡에서 열리지 않으면 링크를 복사해 Chrome에서 여세요.</li>
+<li><svg viewBox="0 0 24 24"><path d="M3 6h7l2 2h9v12H3Z M3 11h18M9 15l2 2 4-4"/></svg><strong>2. 파일 열기</strong>다운로드 폴더에서 APK를 열고 출처와 파일을 확인한 뒤 설치하세요. 보안 경고가 뜨면 설치를 멈추고 아래 안내를 확인하세요.</li>
+<li><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="m8 11 3 3 5-6m-5 11h2"/></svg><strong>3. 오프라인 확인</strong>앱을 한 번 열고 비행기 모드에서 다시 실행해 보세요. 지도를 확인한 뒤 비행기 모드를 끄세요.</li>
+</ol>
+<p class="small">이미 사용 중이라면 앱의 <b>오프라인</b> 메뉴에서 새 자료를 확인하세요. 설치 파일이 필요한 업데이트는 앱에서 따로 안내합니다.</p>
+<div class="help">
+<details><summary>설치가 안 될 때</summary><p>이 파일은 Google Play 외부에서 배포하는 Android용 베타입니다. 기기나 조직의 보안 정책으로 설치가 제한될 수 있습니다. 출처가 불분명하거나 위험 경고가 표시되면 설치하지 마세요. <a href="https://support.google.com/android/answer/9457058?hl=ko" rel="noopener" target="_blank">Android 공식 도움말 ↗</a></p><p>아이폰이나 PC에서는 <a href="./">웹 지도</a>를 이용하세요.</p></details>
+<details id="integrity"><summary>설치 파일 확인하기 · SHA-256</summary><p>받은 APK를 선택하면 이 페이지의 배포 파일과 같은지 비교합니다. 파일은 기기에서만 읽습니다.</p>
+<label for="check">APK 선택</label> <input type="file" id="check" accept=".apk">
+<output id="verify" aria-live="polite"></output>
+<p class="small">v1.7.1 · 32688968 바이트</p><code id="digest">1d4e13cf7bea26e77dda57b545453b5241b4c126441b4dc4c458996e0946edcc</code>
+<p class="small">해시가 같아도 배포처의 신뢰성까지 보장하지는 않습니다.</p></details>
+<details><summary>업데이트 내역</summary>
+<p><b>1.7.1</b>　설치 안내와 QR 코드, APK 확인 기능을 추가했습니다.</p>
+<p><b>1.7.0</b>　생존 모드에서 상황별 목표와 최근 GPS 수신 정보를 볼 수 있습니다.</p>
+<p><b>1.6.1</b>　급수시설 주소 검색과 목록 복귀를 개선했습니다.</p>
+<p><b>1.6.0</b>　전국 비상급수시설 자료를 추가했습니다.</p></details>
+</div>
+<footer><button data-copy>링크 복사</button><button id="qrOpen">QR 코드 보기</button><a href="./">웹 지도 ↗</a></footer>
+<p class="small">지도 화면 © OpenStreetMap contributors · Natural Earth<br>예시 화면의 좌표와 배터리 잔량은 테스트 값입니다. 실시간 통행 상황과 시설 운영 여부는 제공하지 않습니다.</p>
+</div></main>
+<dialog id="qrDialog" aria-labelledby="qrTitle"><h2 id="qrTitle">다운로드 페이지</h2><img src="./download-qr.png" alt="휴대폰 카메라로 스캔"><input aria-label="공유할 주소" readonly id="address"><button data-copy>링크 복사</button> <button id="close">닫기</button><p id="dialogStatus" role="status"></p></dialog>
+<div id="feedback" role="status"></div>
+<script>
+const $=id=>document.getElementById(id);
+const url='https://jurmi-a.github.io/survival-compass-map-site/download.html';
+$('address').value=url;
+$('kakao').hidden=!/KAKAOTALK/i.test(navigator.userAgent);
+const shots={map:'부산 일대의 도로와 시설이 표시된 지도',survival:'생존 모드에서 목표까지 거리와 방향을 보는 예시',water:'종로구 비상급수시설 검색 결과'};
+document.querySelectorAll('[data-shot]').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('[data-shot]').forEach(t=>t.setAttribute('aria-pressed',String(t===b)));
+  const key=b.dataset.shot;
+  $('shot').src='./download-'+key+'.png';$('shot').alt=shots[key];
+});
+let timer;
+function feedback(message){
+  clearTimeout(timer);
+  const node=$('qrDialog').open?$('dialogStatus'):$('feedback');
+  node.textContent=message;timer=setTimeout(()=>node.textContent='',3500);
+}
+function showQR(){if(!$('qrDialog').open)$('qrDialog').showModal();}
+async function copy(){
+  try{await navigator.clipboard.writeText(url);feedback('다운로드 페이지 주소를 복사했습니다.');}
+  catch{showQR();$('address').select();feedback('선택된 주소를 직접 복사하세요.');}
+}
+$('share').onclick=async()=>{
+  if(!navigator.share)return copy();
+  try{await navigator.share({title:'생존나침반 베타',url});}catch(e){if(e.name!=='AbortError')await copy();}
+};
+document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=copy);
+$('qrOpen').onclick=showQR;
+$('close').onclick=()=>$('qrDialog').close();
+$('check').onchange=async e=>{
+  const f=e.target.files[0],out=$('verify');
+  out.textContent='';
+  if(!f)return;
+  if(f.size!==32688968){out.textContent='파일 크기가 다릅니다. 설치하지 말고 버전을 확인하세요.';return;}
+  out.textContent='확인 중…';
+  try{
+    const bytes=await crypto.subtle.digest('SHA-256',await f.arrayBuffer());
+    const hex=Array.from(new Uint8Array(bytes),v=>v.toString(16).padStart(2,'0')).join('');
+    if($('check').files[0]===f)out.textContent=hex===$('digest').textContent?'일치합니다. v1.7.1 배포 파일과 같습니다.':'파일이 다릅니다. 설치하지 마세요.';
+  }catch{if($('check').files[0]===f)out.textContent='이 브라우저에서 확인하지 못했습니다.';}
+};
+for(let i=0;i<32;i++){
+  const line=document.createElementNS('http://www.w3.org/2000/svg','path');
+  let d='';
+  for(let j=0;j<160;j++){
+    const t=j*Math.PI/80,r=(115+13*i)*(1+.14*Math.cos(3*t+i*.037)+.09*Math.sin(5*t-.025*i)+.035*Math.cos(7*t));
+    d+=(j?'L':'M')+Math.round(r*Math.cos(t))+','+Math.round(r*Math.sin(t));
+  }
+  line.setAttribute('d',d+'Z');$('terrain').append(line);
+}
+</script></body></html>

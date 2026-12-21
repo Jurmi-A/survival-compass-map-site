@@ -483,9 +483,14 @@
   $('dataInfo').innerHTML=dataInfo();
   $('dataInfo').lastElementChild.id='connectionInfo';
   if(!standalone){
-    const apkLink=document.createElement('a');apkLink.id='downloadApk';apkLink.className='secondary-button wide';apkLink.href='./duru-android.apk';apkLink.download='생존나침반-1.7.0-베타.apk';apkLink.textContent='안드로이드 앱 1.7.0 베타 설치 파일 받기 · 전국 도보 자료 포함';
+    const apkLink=document.createElement('a');apkLink.id='downloadApk';apkLink.className='secondary-button wide';apkLink.href='./duru-android.apk';apkLink.download='생존나침반-1.7.1-베타.apk';apkLink.textContent='안드로이드 앱 1.7.1 베타 설치 파일 받기 · 전국 도보 자료 포함';
     const apkInfo=document.createElement('p');apkInfo.className='small-note';apkInfo.textContent='안드로이드 8 이상용 직접 설치 파일입니다. 지도 자료가 앱에 포함되어 설치 뒤에는 로그인과 인터넷 연결 없이 실행할 수 있습니다. 기존 내 장소·계획은 각각 백업 후 앱에서 가져오세요.';
-    $('downloadMap').before(apkLink,apkInfo);
+    const installGuide=document.createElement('a');
+    installGuide.href='https://jurmi-a.github.io/survival-compass-map-site/download.html';
+    installGuide.textContent='설치 안내 · QR 코드 · 다운로드 링크 공유 ↗';
+    installGuide.className='secondary-button wide';
+    installGuide.target='_blank';installGuide.rel='noopener';
+    $('downloadMap').before(apkLink,installGuide,apkInfo);
   }
   function updateOffline(){const el=$('statusPill');el.textContent=nativeApp?'오프라인 준비됨':standalone?'파일로 사용 중':offlineError?'저장 오류 확인':offlineReady?'오프라인 준비됨':navigator.onLine?'지도 저장하기':'저장 상태 확인';el.classList.toggle('ready',standalone||offlineReady);$('offlineState').textContent=offlineError|| (nativeApp?'✓ 오프라인 지도 사용 가능':standalone?'이 파일에는 지도 자료가 모두 들어 있습니다. 파일을 보관하면 인터넷 없이 열 수 있습니다. 홈 화면 설치와 GPS는 브라우저에 따라 제한될 수 있습니다.':offlineReady?'✓ 이 기기에 지도와 앱 화면을 저장했습니다. 비행기 모드에서도 다시 열어 확인하세요.':'지도를 저장하면 인터넷이 끊겨도 이 주소에서 다시 열 수 있습니다.');$('cacheMap').disabled=standalone;$('cacheMap').textContent=standalone?'지도 자료가 파일에 포함되어 있습니다':offlineReady?'저장한 지도 다시 확인':'이 휴대폰에 지도 저장';}
   function showHelp(){updateOffline();$('helpDialog').showModal();updateStorageInfo();}
