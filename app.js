@@ -5,7 +5,8 @@
   if (!data) { document.body.textContent = '지도 자료를 불러오지 못했습니다. 지도 파일을 다시 받아주세요.'; return; }
   const canvas = $('map'), mainCtx = canvas.getContext('2d');
   // The detailed map is rendered into baseCanvas; while a finger moves, only that image is moved or scaled.
-  const baseCanvas = document.createElement('canvas'), baseCtx = baseCanvas.getContext('2d');
+  const baseCanvas = document.createElement('canvas'), baseCtx = baseCanvas.getContext('2d'),
+    workCanvas = document.createElement('canvas'), workCtx = workCanvas.getContext('2d',{willReadFrequently:true});
   let labelScale = 1, ctx = mainCtx, baseView = null, interacting = false, settleTimer = 0;
   const standalone = !!window.IS_STANDALONE || location.protocol === 'file:' || location.protocol === 'content:';
   const nativeApp = !!window.DURU_ANDROID;
@@ -423,15 +424,17 @@
       camera[axis]=clamp(camera[axis],min-offset,max-offset);
     }
   }
-  function requestDraw() { constrainCamera();const note=document.querySelector('.map-caution');if(note){const text=camera.z>=15?'바탕 도로 약 20m 단순화 · 통행 미확인':camera.z>=10?'지역 지도 · 현장 위험·통행 미확인':'전국 개요 · 현장 위험·통행 미확인';if(note.textContent!==text)note.textContent=text;}if(!raf) raf=requestAnimationFrame(()=>{raf=0;draw();}); }
-  function shape(features,fill,stroke,lineWidth=1) {
+  function requestDraw() { constrainCamera();const note=document.querySelector('.map-caution');if(note){const text=camera.z>=15?'바탕 도로 약 20m 단순화 · 통행 미확인':camera.z>=10?'지역 지도 · 현장 위험·통행 미확인':'전국 개요 · 현장 위험·통행 미확인';if(note.textContent!==text)note.textContent=text;}requestFrame(); }
+  function requestFrame(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw();});}
+  function* shape(features,fill,stroke,lineWidth=1) {
+    let part=0;
     ctx.fillStyle=fill;ctx.strokeStyle=stroke;ctx.lineWidth=lineWidth;
     for(const f of features){ctx.beginPath();for(const poly of f.polys)for(const ring of poly){if(!roadVisible(ring))continue;
-      const points=ring.points;
+      const points=ring.points;part+=points.length;
       for(let i=0;i<points.length;i++){
         const x=(points[i][0]-camera.x)*viewScale+w/2,y=(points[i][1]-camera.y)*viewScale+h/2;
         if(i)ctx.lineTo(x,y);else ctx.moveTo(x,y);
-      }ctx.closePath();}if(fill)ctx.fill('evenodd');if(stroke)ctx.stroke();}
+      }ctx.closePath();}if(fill)ctx.fill('evenodd');if(stroke)ctx.stroke();if(part>1500){part=0;yield;}}
   }
   // Skips vertices closer than ~1px on screen so country-wide views stay fast.
   function linePath(xy){const s=viewScale,ox=w/2-camera.x*s,oy=h/2-camera.y*s,n=xy.length;let lx=xy[0]*s+ox,ly=xy[1]*s+oy;ctx.moveTo(lx,ly);for(let i=2;i<n;i+=2){const x=xy[i]*s+ox,y=xy[i+1]*s+oy;if(i===n-2||Math.abs(x-lx)+Math.abs(y-ly)>=1.2){ctx.lineTo(x,y);lx=x;ly=y;}}}
@@ -440,17 +443,39 @@
   }
   let viewScale,west,east,northEdge,southEdge;
   function roadVisible(r){return r.b[2]>west&&r.b[0]<east&&r.b[3]>northEdge&&r.b[1]<southEdge;}
+  // Road pieces that meet end to end are painted as one line; most pieces are under a pixel long in country views.
+  let roadLines=null;
+  function joinRoads(group){
+    const ends=new Map(),used=new Set(),out=[];
+    const key=(xy,i)=>xy[i]+','+xy[i+1];
+    for(const r of group)for(const k of [key(r.xy,0),key(r.xy,r.xy.length-2)]){const list=ends.get(k);if(list)list.push(r);else ends.set(k,[r]);}
+    for(const start of group){
+      if(used.has(start))continue;used.add(start);
+      const xy=Array.from(start.xy),b=[...start.b];
+      while(xy.length<600){
+        const k=key(xy,xy.length-2),next=ends.get(k)?.find(r=>!used.has(r));
+        if(!next)break;used.add(next);
+        const n=next.xy;
+        if(key(n,0)===k)for(let i=2;i<n.length;i++)xy.push(n[i]);
+        else for(let i=n.length-4;i>=0;i-=2)xy.push(n[i],n[i+1]);
+        b[0]=Math.min(b[0],next.b[0]);b[1]=Math.min(b[1],next.b[1]);b[2]=Math.max(b[2],next.b[2]);b[3]=Math.max(b[3],next.b[3]);
+      }
+      out.push({xy,b});
+    }
+    return out;
+  }
   // Preserve drawing order while reusing nearby roads across short pans.
   let nearby=null;
   function roadsForView(){
-    if(camera.z<9)return roadClasses;
+    roadLines??=roadClasses.map(joinRoads);
+    if(camera.z<9)return {classes:roadClasses,lines:roadLines};
     if(!nearby||nearby.zoom!==camera.z||west<nearby.l||east>nearby.r||northEdge<nearby.t||southEdge>nearby.b){
       const dx=(east-west)*.6,dy=(southEdge-northEdge)*.6;
       const l=west-dx,r=east+dx,t=northEdge-dy,b=southEdge+dy;
-      nearby={zoom:camera.z,l,r,t,b,classes:roadClasses.map(group=>group.filter(({b:box})=>
-        box[2]>l&&box[0]<r&&box[3]>t&&box[1]<b))};
+      const near=group=>group.filter(({b:box})=>box[2]>l&&box[0]<r&&box[3]>t&&box[1]<b);
+      nearby={zoom:camera.z,l,r,t,b,classes:roadClasses.map(near),lines:roadLines.map(near)};
     }
-    return nearby.classes;
+    return nearby;
   }
   let night=false,largeLabels=false,bigIcons=false;
   function textLabel(text,x,y,size,color,weight='500') {if(largeLabels)size+=3;ctx.font=`${weight} ${size}px system-ui, sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.lineWidth=3.8;ctx.strokeStyle=night?'#18262e':'#ffffff';ctx.strokeText(text,x,y);ctx.fillStyle=night?'#f0f7fa':color;ctx.fillText(text,x,y);}
@@ -486,7 +511,9 @@
     }));
     strip.scrollLeft=0;
   }
-  function drawBase(){
+  const widths=new Map();
+  function textWidth(text){const key=ctx.font+text;let v=widths.get(key);if(v===undefined){if(widths.size>4000)widths.clear();v=ctx.measureText(text).width;widths.set(key,v);}return v;}
+  function* drawBase(){
     viewScale=256*2**camera.z;
     const dx=(w/2+100)/viewScale,dy=(h/2+100)/viewScale;
     west=camera.x-dx;east=camera.x+dx;northEdge=camera.y-dy;southEdge=camera.y+dy;
@@ -497,44 +524,49 @@
     const bl=at(0,h),tr=at(w,0);
     for(let lon=Math.floor(bl[0]/step)*step;lon<tr[0];lon+=step){const x=screen(project(lon,36))[0];ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();}
     for(let lat=Math.floor(bl[1]/step)*step;lat<tr[1];lat+=step){const y=screen(project(127,lat))[1];ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
-    shape(land,(night?'#25393e':'#f3f6ee'),(night?'#49818b':'#9bc6ba'),1.05);
-    if($('showRegions').checked){ctx.setLineDash([3,4]);shape(boundaries,null,(night?'#74968f':'#bdc4b3'),.8);ctx.setLineDash([]);}
-    if(camera.z>=7.5){ctx.lineJoin='round';ctx.lineCap='round';ctx.strokeStyle=(night?'#398abb':'#78c1e6');ctx.lineWidth=camera.z<10?1:1.6;ctx.beginPath();for(const r of rivers)if(roadVisible(r))linePath(r.xy);ctx.stroke();}
-    for(const overlay of overlays)overlay.drawWalkingRoads?.({ctx,screen,camera,bl,tr});
+    yield* shape(land,(night?'#25393e':'#f3f6ee'),(night?'#49818b':'#9bc6ba'),1.05);yield;
+    if($('showRegions').checked){ctx.setLineDash([3,4]);yield* shape(boundaries,null,(night?'#74968f':'#bdc4b3'),.8);ctx.setLineDash([]);yield;}
+    if(camera.z>=7.5){ctx.lineJoin='round';ctx.lineCap='round';ctx.strokeStyle=(night?'#398abb':'#78c1e6');ctx.lineWidth=camera.z<10?1:1.6;ctx.beginPath();let part=0;for(const r of rivers)if(roadVisible(r)){linePath(r.xy);if((part+=r.xy.length)>1500){ctx.stroke();yield;ctx.beginPath();part=0;}}ctx.stroke();yield;}
+    for(const overlay of overlays)if(overlay.drawWalkingRoads)yield* overlay.drawWalkingRoads({ctx,screen,camera,bl,tr});
     const zf=clamp((camera.z-4)/3,.7,1.8);
     const roadLabels=[];
     if($('showRoads').checked){
-      const localRoads=roadsForView();
+      const {classes:localRoads,lines}=roadsForView();
       // [class, color, width, minimum zoom]; minor classes first so major roads paint on top.
       const styles=[[4,(night?'#596d77':'#d8dbe1'),.8,10],[3,(night?'#637d8a':'#c8cedb'),1,8],[2,(night?'#7a93a1':'#bdc4d5'),camera.z<7?.55:1.2,0],[1,(night?'#9ab2c1':'#9daac5'),camera.z<7?.7:1.5,0],[0,(night?'#e5ad60':'#d7a558'),camera.z<7?.95:2.1,0]];
       ctx.lineJoin='round';ctx.lineCap='round';
-      for(const [k,color,width,minZ] of styles){if(camera.z<minZ)continue;ctx.lineWidth=width*zf*(k>=3&&camera.z>=11?1.4:1);ctx.strokeStyle=color;ctx.beginPath();for(const r of localRoads[k])if(roadVisible(r))linePath(r.xy);ctx.stroke();}
+      for(const [k,color,width,minZ] of styles){if(camera.z<minZ)continue;ctx.lineWidth=width*zf*(k>=3&&camera.z>=11?1.4:1);ctx.strokeStyle=color;const thin=ctx.lineWidth*dpr<5;ctx.lineJoin=thin?'bevel':'round';ctx.lineCap=thin?'butt':'round';ctx.beginPath();let part=0;for(const r of lines[k])if(roadVisible(r)){linePath(r.xy);if((part+=r.xy.length)>1500){ctx.stroke();yield;ctx.beginPath();part=0;}}ctx.stroke();yield;}
       if(camera.z>=9){const maxK=camera.z>=11?4:camera.z>=10?3:2,s=256*2**camera.z;let count=0;const used=[];for(let k=0;k<=maxK&&count<=35*labelScale;k++)for(const r of localRoads[k]){if(count>35*labelScale)break;if(!r.n||r.xy.length<8||!roadVisible(r))continue;const m=Math.floor(r.xy.length/4)*2,p=[(r.xy[m]-camera.x)*s+w/2,(r.xy[m+1]-camera.y)*s+h/2];if(p[0]<50||p[0]>w-50||p[1]<140||p[1]>h-160||used.some(a=>Math.hypot(a[0]-p[0],a[1]-p[1])<90))continue;roadLabels.push([r.n,p]);used.push(p);count++;}}
     }
     if($('showRail').checked&&camera.z>=7){
       ctx.lineJoin='round';ctx.lineCap='butt';const visible=railways.filter(roadVisible),detail=camera.z>=9;
-      if(camera.z>=10.5){ctx.setLineDash([3,4]);ctx.strokeStyle='rgba(110,116,124,.55)';ctx.lineWidth=1.2;ctx.beginPath();for(const r of visible)if(r.tunnel&&(r.k!==1||camera.z>=11))linePath(r.xy);ctx.stroke();ctx.setLineDash([]);}
+      if(camera.z>=10.5){ctx.setLineDash([3,4]);ctx.strokeStyle='rgba(110,116,124,.55)';ctx.lineWidth=1.2;ctx.beginPath();for(const r of visible)if(r.tunnel&&(r.k!==1||camera.z>=11))linePath(r.xy);ctx.stroke();ctx.setLineDash([]);yield;}
       const surface=visible.filter(r=>!r.tunnel&&(r.k!==1||camera.z>=10));
-      ctx.strokeStyle=(night?'#a9b6c2':'#6c7177');ctx.lineWidth=detail?2.4:1;ctx.beginPath();for(const r of surface)linePath(r.xy);ctx.stroke();
+      ctx.strokeStyle=(night?'#a9b6c2':'#6c7177');ctx.lineWidth=detail?2.4:1;ctx.beginPath();for(const r of surface)linePath(r.xy);ctx.stroke();yield;
       if(detail){ctx.setLineDash([7,7]);ctx.strokeStyle=(night?'#25393e':'#f3f6ee');ctx.lineWidth=1.2;ctx.beginPath();for(const r of surface)linePath(r.xy);ctx.stroke();ctx.setLineDash([]);}
       if(camera.z>=13){ctx.strokeStyle=(night?'#c8d8de':'#3b4047');ctx.lineWidth=1.6;ctx.beginPath();for(const c of railCrossings){if(!inView(c.xy,10))continue;const p=screen(c.xy),r=c.pedestrian?3:4;ctx.moveTo(p[0]-r,p[1]-r);ctx.lineTo(p[0]+r,p[1]+r);ctx.moveTo(p[0]+r,p[1]-r);ctx.lineTo(p[0]-r,p[1]+r);}ctx.stroke();}
     }
+    yield;
     // Labels reserve measured boxes so place and facility names never overlap each other.
-    const boxes=[];
-    const fits=(text,x,y,size,weight)=>{if(largeLabels)size+=3;ctx.font=`${weight} ${size}px system-ui, sans-serif`;const bw=ctx.measureText(text).width/2+4,bh=size/2+3;if(boxes.some(q=>Math.abs(q[0]-x)<bw+q[2]&&Math.abs(q[1]-y)<bh+q[3]))return false;boxes.push([x,y,bw,bh]);return true;};
+    // A 64px grid limits each overlap check to nearby boxes.
+    const boxes=[],grid=new Map();
+    const gridCells=(x,y,bw,bh,visit)=>{for(let i=Math.floor((x-bw)/64);i<=Math.floor((x+bw)/64);i++)for(let j=Math.floor((y-bh)/64);j<=Math.floor((y+bh)/64);j++)if(visit(i*4096+j))return true;return false;};
+    const addBox=q=>{boxes.push(q);gridCells(...q,k=>{const list=grid.get(k);if(list)list.push(q);else grid.set(k,[q]);return false;});};
+    const fits=(text,x,y,size,weight)=>{if(largeLabels)size+=3;ctx.font=`${weight} ${size}px system-ui, sans-serif`;const bw=textWidth(text)/2+4,bh=size/2+3;if(gridCells(x,y,bw,bh,k=>grid.get(k)?.some(q=>Math.abs(q[0]-x)<bw+q[2]&&Math.abs(q[1]-y)<bh+q[3])))return false;addBox([x,y,bw,bh]);return true;};
     const facilityOn=facilityFilter();
     const big=camera.z>=12.5,visibleFac=camera.z>=10.5?facilities.filter(f=>camera.z>=f.minZ&&facilityOn(f)&&inView(f.xy,20)).sort((a,b)=>a.rank-b.rank):[],showFac=visibleFac.length>0;
     if(!interacting&&!$('mapPlaces').hidden)updatePlaceCards(visibleFac);
     const exitSpots=[];
     const facilityCenters=camera.z>=13.5&&camera.z<17
       ? visibleFac.filter(f=>f.kind!=='entrance').map(f=>screen(f.xy)) : [];
-    for(const f of visibleFac){const pos=screen(f.xy),kind=facilityKinds[f.kind];
+    let drawn=0;
+    for(const f of visibleFac){if(++drawn%60===0)yield;const pos=screen(f.xy),kind=facilityKinds[f.kind];
       // Subway exits are small numbered squares; exits drawn on top of each other are skipped to keep stations readable.
       if(f.kind==='entrance'){
         if(facilityCenters.some(([x,y])=>Math.hypot(Math.max(0,Math.abs(x-pos[0])-6),Math.max(0,Math.abs(y-pos[1])-6))<(bigIcons?14:11)))continue;
         if(exitSpots.some(q=>Math.abs(q[0]-pos[0])<9&&Math.abs(q[1]-pos[1])<9))continue;exitSpots.push(pos);
         // Reserve the number plate before placing names, including enlarged labels.
-        const r=6;boxes.push([pos[0],pos[1],r+1,r+1]);
+        const r=6;addBox([pos[0],pos[1],r+1,r+1]);
         ctx.fillStyle=kind[1];ctx.strokeStyle='#fff';ctx.lineWidth=1.2;ctx.beginPath();ctx.roundRect?ctx.roundRect(pos[0]-r,pos[1]-r,r*2,r*2,2):ctx.rect(pos[0]-r,pos[1]-r,r*2,r*2);ctx.fill();ctx.stroke();ctx.font=`700 ${f.exit.length>2?6:8}px system-ui, sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';ctx.fillText(f.exit||'출',pos[0],pos[1]+.5);continue;}
       const radius=(big?9:7)*(bigIcons?1.35:1);
       ctx.beginPath();ctx.arc(pos[0],pos[1],radius,0,Math.PI*2);
@@ -543,13 +575,14 @@
       const scale=f.kind==='police'||(big&&(f.kind==='fire'||f.kind==='school'))?(bigIcons?1.35:1):radius/10;
       ctx.save();ctx.translate(pos[0],pos[1]);ctx.scale(scale,scale);ctx.translate(-8,-8);
       ctx.fillStyle=police?kind[1]:'#fff';ctx.fill(mapSymbols[f.kind],'evenodd');ctx.restore();
-      if(big)boxes.push([pos[0],pos[1],radius,radius]);
+      if(big)addBox([pos[0],pos[1],radius,radius]);
     }
     if($('showLabels').checked){
       let count=0;
       for(const p of places){if(camera.z<p.minZ||!inView(p.xy))continue;const a=p.rank===0,pos=screen(p.xy),size=a?13:p.rank>=3?10:11,weight=a?'650':'500';if(camera.z<8&&!a&&boxes.some(q=>Math.hypot(q[0]-pos[0],q[1]-pos[1]+13)<60))continue;if(!fits(p.n,pos[0],pos[1]-13,size,weight))continue;
         ctx.beginPath();ctx.arc(pos[0],pos[1],a?3:2,0,Math.PI*2);ctx.fillStyle=a?'#3c665b':'#849684';ctx.fill();textLabel(p.n,pos[0],pos[1]-13,size,a?'#203145':p.rank>=3?'#56675f':'#435467',weight);
         if(++count>140*labelScale)break;
+        if(count%40===0)yield;
       }
       if(camera.z<8.3) for(const r of regions){const p=screen(project(r[1],r[2])),text=r[0].replace('특별자치도',''),size=camera.z<6.2?11:13;if(fits(text,p[0],p[1],size,'600'))textLabel(text,p[0],p[1],size,'#879281','600');}
     }
@@ -557,6 +590,7 @@
       let count=0;
       const offset=(bigIcons?23:19)+(largeLabels?2:0);
       for(const f of visibleFac){
+        if(++drawn%150===0)yield;
         if(f.kind==='entrance'||(f.kind!=='station'&&camera.z<13))continue;
         const [x,y]=screen(f.xy);
         // Try the opposite side when a station entrance occupies the gap.
@@ -573,6 +607,28 @@
     if(camera.z<8){for(const t of [['서해',124.9,35.7],['동해',130.7,37.1],['남해',128,33.8]]){const p=screen(project(t[1],t[2]));ctx.font='12px system-ui';ctx.fillStyle=(night?'#7cb3db':'#87aaa2');ctx.textAlign='center';ctx.fillText(t[0],p[0],p[1]);}}
   }
   function interact(){interacting=true;clearTimeout(settleTimer);settleTimer=setTimeout(()=>{interacting=false;requestDraw();},160);}
+  let job=null,baseDirty=false;
+  function startBase(key,mx,my){
+    const bw=w+2*mx,bh=h+2*my,pw=Math.round(bw*dpr),ph=Math.round(bh*dpr);
+    if(workCanvas.width!==pw||workCanvas.height!==ph){workCanvas.width=pw;workCanvas.height=ph;}
+    baseDirty=false;
+    job={x:camera.x,y:camera.y,z:camera.z,key,mx,my,bw,bh,dirty:false,cards:!interacting&&!$('mapPlaces').hidden,scale:(bw*bh)/(w*h),paint:drawBase(),bounds:null};
+  }
+  // Paint for about `budget` ms with the job's own view, then hand the live view back.
+  function stepBase(budget){
+    const live=[w,h,camera.x,camera.y,camera.z,viewScale,west,east,northEdge,southEdge],until=performance.now()+budget;
+    let done=false;
+    w=job.bw;h=job.bh;camera.x=job.x;camera.y=job.y;camera.z=job.z;labelScale=job.scale;ctx=workCtx;
+    if(job.bounds)[viewScale,west,east,northEdge,southEdge]=job.bounds;
+    try{do{done=job.paint.next().done;workCtx.getImageData(0,0,1,1);}while(!done&&performance.now()<until);job.bounds=[viewScale,west,east,northEdge,southEdge];}
+    catch(error){job=null;throw error;}
+    finally{ctx=mainCtx;[w,h,camera.x,camera.y,camera.z,viewScale,west,east,northEdge,southEdge]=live;}
+    if(!done)return false;
+    if(baseCanvas.width!==workCanvas.width||baseCanvas.height!==workCanvas.height){baseCanvas.width=workCanvas.width;baseCanvas.height=workCanvas.height;}
+    baseCtx.drawImage(workCanvas,0,0);[viewScale,west,east,northEdge,southEdge]=job.bounds;
+    baseView=job;job=null;
+    return true;
+  }
   function draw(){
     night=document.body.classList.contains('night-map');
     largeLabels=document.body.classList.contains('large-text');
@@ -580,17 +636,27 @@
     const key=[w,h,dpr,night,largeLabels,bigIcons,...['showRoads','showRegions','showLabels','showWater','showFacilities','showRail','showWalkingRoads'].map(id=>$(id).checked)].join();
     // The cached map extends beyond the screen so dragging and pinching reveal real map, not blank edges.
     const margin=Math.max(.15,Math.min(.5,(Math.sqrt(8e6/Math.max(1,canvas.width*canvas.height))-1)/2)),mx=Math.round(w*margin),my=Math.round(h*margin);
-    const s1=256*2**camera.z,stale=!baseView||baseView.key!==key||Math.abs((baseView.x-camera.x)*s1)>baseView.mx*.9||Math.abs((baseView.y-camera.y)*s1)>baseView.my*.9||Math.abs(camera.z-baseView.z)>1;
-    const reuse=baseView&&!stale&&baseView.x===camera.x&&baseView.y===camera.y&&baseView.z===camera.z&&
-      !baseView.interacting&&$('mapPlaces').hidden;
-    if(!reuse&&(!interacting||stale)){const bw=w+2*mx,bh=h+2*my,pw=Math.round(bw*dpr),ph=Math.round(bh*dpr);if(baseCanvas.width!==pw||baseCanvas.height!==ph){baseCanvas.width=pw;baseCanvas.height=ph;}const vw=w,vh=h;labelScale=(bw*bh)/(vw*vh);w=bw;h=bh;ctx=baseCtx;try{drawBase();}finally{ctx=mainCtx;w=vw;h=vh;}baseView={x:camera.x,y:camera.y,z:camera.z,key,mx,my,interacting};}
+    const s1=256*2**camera.z,off=v=>Math.max(Math.abs(v.x-camera.x)*s1/v.mx,Math.abs(v.y-camera.y)*s1/v.my);
+    const usable=baseView&&baseView.key===key&&Math.abs(camera.z-baseView.z)<=1&&off(baseView)<=1.8;
+    const cards=!$('mapPlaces').hidden;
+    if(!usable){
+      // A far jump shows the old picture scaled for a moment instead of freezing until the new one is complete.
+      if(!job||job.dirty||job.key!==key||Math.abs(camera.z-job.z)>1||off(job)>1){startBase(key,mx,my);stepBase(baseView?100:1000);}
+    }else{
+      const fresh=!baseDirty&&baseView.z===camera.z&&off(baseView)<=(cards?0:.25)&&(!cards||baseView.cards);
+      if(job&&(job.dirty||job.key!==key||Math.abs(camera.z-job.z)>1||off(job)>1))job=null;
+      if(!job&&(interacting?baseDirty||off(baseView)>.4||Math.abs(camera.z-baseView.z)>.6:!fresh))startBase(key,mx,my);
+    }
     ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=night?'#0c243c':'#a6ddf4';ctx.fillRect(0,0,canvas.width,canvas.height);
-    const k=2**(camera.z-baseView.z);ctx.setTransform(dpr,0,0,dpr,0,0);ctx.save();ctx.translate(w/2+(baseView.x-camera.x)*s1,h/2+(baseView.y-camera.y)*s1);ctx.scale(k,k);ctx.drawImage(baseCanvas,-w/2-baseView.mx,-h/2-baseView.my,w+2*baseView.mx,h+2*baseView.my);ctx.restore();
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    if(baseView){const k=2**(camera.z-baseView.z);ctx.save();ctx.translate(w/2+(baseView.x-camera.x)*s1,h/2+(baseView.y-camera.y)*s1);ctx.scale(k,k);ctx.drawImage(baseCanvas,-baseView.bw/2,-baseView.bh/2,baseView.bw,baseView.bh);ctx.restore();}
     for(const overlay of overlays)overlay.draw?.({ctx,screen,project,camera,w,h});
     for(const pin of pins) drawMarker(pin,pin.kind==='caution'?'#a64332':pin.kind==='meeting'?'#5066a0':'#db804c',false);
     if(selected)drawMarker(selected,'#214f47',true);
     if(gps){const p=screen(project(gps.lon,gps.lat));const metersPerPixel=156543.03392*Math.cos(gps.lat*Math.PI/180)/2**camera.z;ctx.beginPath();ctx.arc(...p,clamp(gps.accuracy/metersPerPixel,9,150),0,Math.PI*2);ctx.fillStyle='rgba(57,125,186,.12)';ctx.fill();ctx.beginPath();ctx.arc(...p,6,0,Math.PI*2);ctx.fillStyle=Date.now()-gps.timestamp>120000?'#7c8587':'#3984bd';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();}
     updateScale();
+    // The finger keeps moving the finished picture while the next one is painted in short slices.
+    if(job){stepBase(interacting?6:24);requestFrame();}
   }
   function drawMarker(p,color,active){const xy=screen(project(p.lon,p.lat));ctx.save();ctx.translate(...xy);if(active){ctx.beginPath();ctx.arc(0,0,16,0,Math.PI*2);ctx.fillStyle='rgba(33,79,71,.13)';ctx.fill();}ctx.beginPath();ctx.moveTo(0,1);ctx.bezierCurveTo(-19,-17,-10,-30,0,-30);ctx.bezierCurveTo(10,-30,19,-17,0,1);ctx.fillStyle=color;ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1.8;ctx.stroke();ctx.beginPath();ctx.arc(0,-19,3,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();ctx.restore();}
   function updateScale(){const lonlat=at(w/2,h/2),mpp=156543.03392*Math.cos(lonlat[1]*Math.PI/180)/2**camera.z;const raw=mpp*75,base=10**Math.floor(Math.log10(raw)),n=[1,2,5,10].filter(v=>v*base<=raw).pop()*base;const width=Number((n/mpp).toFixed(2))+'px',line=$('scaleLine'),text=$('scaleText');
@@ -834,7 +900,7 @@
     for(const q of places)consider(q);
     return label||'지도에서 선택한 곳';
   }
-  window.DURU={walkReference,searchOrigin,originBar,facilitySearch,collapseSearch:()=>setHeader(true,false),sample(){if(gpsPending||!navigator.geolocation||(!isSecureContext&&!standalone))return false;locate(true);return true;},get state(){return {camera:{...camera},selected,pins:pins.map(p=>({...p})),gps:gps?{...gps}:null,center:(()=>{const ll=at(w/2,h/2);return {lon:ll[0],lat:ll[1]};})(),offlineReady,roads:roadCount,places:searchPlaces.length,railways:railCount,stations:(data.stations||[]).length,subwayEntrances:(data.subwayEntrances||[]).length};},project,unproject,fit,selectPlace,focusPoint(p,z=11){closePanel();fly(p,z);},redraw:requestDraw,resize,toast,escapeHtml,invalidateBase(){baseView=null;requestDraw();},addOverlay(overlay){overlays.push(overlay);baseView=null;requestDraw();}};
+  window.DURU={walkReference,searchOrigin,originBar,facilitySearch,collapseSearch:()=>setHeader(true,false),sample(){if(gpsPending||!navigator.geolocation||(!isSecureContext&&!standalone))return false;locate(true);return true;},get state(){return {camera:{...camera},selected,pins:pins.map(p=>({...p})),gps:gps?{...gps}:null,center:(()=>{const ll=at(w/2,h/2);return {lon:ll[0],lat:ll[1]};})(),offlineReady,roads:roadCount,places:searchPlaces.length,railways:railCount,stations:(data.stations||[]).length,subwayEntrances:(data.subwayEntrances||[]).length};},project,unproject,fit,selectPlace,focusPoint(p,z=11){closePanel();fly(p,z);},redraw:requestDraw,resize,toast,escapeHtml,invalidateBase(){baseDirty=true;if(job)job.dirty=true;requestDraw();},addOverlay(overlay){overlays.push(overlay);baseView=null;requestDraw();}};
 })();
 
 window.addEventListener('DOMContentLoaded',()=>{
@@ -1370,7 +1436,7 @@ window.addEventListener('DOMContentLoaded',()=>{
       <button data-go="navShare" data-tab="receive" id="btPrefs">블루투스로 받기</button>
       <p id="btHint"></p><button data-go="open-trail">이동 기록 확인과 삭제</button>`],
     ['앱 정보','M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 11v5m0-9v.2',`
-      <p>지도 버전 1.9.3 베타 · 병원과 의원·치과 구분 · 도보 길찾기 개편</p>
+      <p>지도 버전 1.9.3 베타 · 지도 움직임 개선 · 병원과 의원·치과 구분</p>
       <button data-go="navOffline">저장 및 업데이트 확인</button><button data-go="sources">지도 자료 출처</button>
       <button id="resetPrefs">설정 초기화</button>`]
   ];

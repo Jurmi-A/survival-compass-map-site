@@ -425,86 +425,134 @@
     row.innerHTML='<button id="routePlaceGoal" class="primary-button">여기로 걷기</button><button id="routePlaceStart" class="secondary-button">여기서 출발</button>';$('panelBody').prepend(row);$('routePlaceStart').onclick=()=>choose('start');$('routePlaceGoal').onclick=()=>choose('goal',api.state.selected,true);});
   placeObserver.observe($('panelBody'),{childList:true});
   // Use the same verified edges as routing, including endpoints owned by adjacent tiles.
-  // Quantized geographic bounds let small pans reuse a path without rebuilding it.
-  const pathScale=2**20;
-  let detailKey='',detailTimer=0,detailGeneration=0,detailView=null;
+  // Each data tile becomes small cached paths, so a pan strokes only the cells on screen and never rebuilds known tiles.
+  const pathScale=2**20,CELL=1000,cellCache=new Map();
+  let detailKey='',detailTimer=0,detailGeneration=0,detailView=null,detailEdges=0;
   const detailHint=$('walkDetailHint');
-  function resetDetail(){
+  // One-pixel strokes on a CPU canvas paint about ten times faster than wide ones; stamping the result restores the width.
+  const walkCanvas=document.createElement('canvas'),walkCtx=walkCanvas.getContext('2d',{willReadFrequently:true});
+  walkCanvas.width=walkCanvas.height=0;
+  const hint=text=>{if(detailHint.textContent!==text)detailHint.textContent=text;};
+  function resetDetail(repaint=true){
     clearTimeout(detailTimer);
     detailGeneration++;
     detailKey='';
     detailView=null;
-    api.invalidateBase();
+    detailEdges=0;
+    cellCache.clear();
+    walkCanvas.width=walkCanvas.height=0;
+    if(repaint)api.invalidateBase();
   }
-  async function loadDetail(bounds,generation){
-    const [west,south,east,north]=bounds;
-    const visible=core.tilesFor({lat:south,lon:west},{lat:north,lon:east},0);
+  // Below zoom 14.5 details under one screen pixel are left out.
+  async function tileCells(t,local,coarse,alive,clock){
+    const id=(coarse?'c':'f')+t.key,known=cellCache.get(id);
+    if(known&&!known.missing.some(key=>local.has(key))){cellCache.delete(id);cellCache.set(id,known);return known;}
+    const [tx,ty]=t.key.split(',').map(Number),anchor=api.project(tx*.05,ty*.05),cells=new Map(),missing=new Set(),skip=coarse?7:0;
+    let path,lastLat=0,lastLon=0;
+    function point(lat,lon,first){
+      const xy=api.project(lon/1e5,lat/1e5),x=(xy[0]-anchor[0])*pathScale,y=(xy[1]-anchor[1])*pathScale;
+      if(first)path.moveTo(x,y);else path.lineTo(x,y);
+      lastLat=lat;lastLon=lon;
+    }
+    for(let i=0;i<t.from.length;i++){
+      if(i%200===0&&performance.now()-clock.last>8){
+        await new Promise(resolve=>setTimeout(resolve,0));
+        if(!alive())return null;
+        clock.last=performance.now();
+      }
+      const target=t.toTile[i]?local.get(t.toTile[i]):t;
+      if(!target){missing.add(t.toTile[i]);continue;}
+      const from=t.from[i],to=t.toLocal[i],a=t.vlat[from],b=t.vlon[from],c=target.vlat[to],d=target.vlon[to];
+      let ymin=Math.min(a,c),ymax=Math.max(a,c),xmin=Math.min(b,d),xmax=Math.max(b,d);
+      for(let j=t.gs[i];j<t.gs[i+1];j++){
+        const lat=t.geo[2*j],lon=t.geo[2*j+1];
+        ymin=Math.min(ymin,lat);ymax=Math.max(ymax,lat);xmin=Math.min(xmin,lon);xmax=Math.max(xmax,lon);
+      }
+      if(coarse&&xmax-xmin<5&&ymax-ymin<5)continue;
+      const cellKey=Math.floor(b/CELL)+','+Math.floor(a/CELL);
+      let cell=cells.get(cellKey);
+      if(!cell)cells.set(cellKey,cell={path:new Path2D(),edges:0,xmin,xmax,ymin,ymax});
+      cell.xmin=Math.min(cell.xmin,xmin);cell.xmax=Math.max(cell.xmax,xmax);cell.ymin=Math.min(cell.ymin,ymin);cell.ymax=Math.max(cell.ymax,ymax);cell.edges++;
+      path=cell.path;
+      point(a,b,true);
+      for(let j=t.gs[i];j<t.gs[i+1];j++){
+        const lat=t.geo[2*j],lon=t.geo[2*j+1];
+        if(!skip||Math.abs(lat-lastLat)+Math.abs(lon-lastLon)>=skip)point(lat,lon,false);
+      }
+      point(c,d,false);
+    }
+    const entry={anchor,cells:[...cells.values()],missing:[...missing]};
+    cellCache.delete(id);cellCache.set(id,entry);
+    while(cellCache.size>60)cellCache.delete(cellCache.keys().next().value);
+    return entry;
+  }
+  async function loadDetail(visible,coarse,generation){
+    const alive=()=>generation===detailGeneration;
     const keys=core.withEndpoints(visible,index.tileDependencies).filter(availableTile);
     const saved=native||standalone?null:await savedSet();
-    if(generation!==detailGeneration)return;
+    if(!alive())return;
     const usable=keys.filter(key=>!saved||saved.has(index.tileRegion[key])||packs.has(index.tileRegion[key]));
     const decoded=await Promise.allSettled(usable.map(tile));
-    if(generation!==detailGeneration)return;
+    if(!alive())return;
     const local=new Map();
     decoded.forEach(r=>{if(r.status==='fulfilled'&&r.value)local.set(r.value.key,r.value);});
-    const anchor=api.project(west,north);
-    const path=new Path2D();
-    function point(lat,lon,first){
-      const xy=api.project(lon/1e5,lat/1e5);
-      const x=(xy[0]-anchor[0])*pathScale,y=(xy[1]-anchor[1])*pathScale;
-      if(first)path.moveTo(x,y);else path.lineTo(x,y);
-    }
-    let edges=0,lastYield=performance.now();
+    const entries=[],clock={last:performance.now()};
     for(const t of local.values()){
-      for(let i=0;i<t.from.length;i++){
-        const target=t.toTile[i]?local.get(t.toTile[i]):t;
-        if(!target)continue;
-        const from=t.from[i],to=t.toLocal[i],a=t.vlat[from],b=t.vlon[from],c=target.vlat[to],d=target.vlon[to];
-        let ymin=Math.min(a,c),ymax=Math.max(a,c),xmin=Math.min(b,d),xmax=Math.max(b,d);
-        for(let j=t.gs[i];j<t.gs[i+1];j++){
-          const lat=t.geo[2*j],lon=t.geo[2*j+1];
-          ymin=Math.min(ymin,lat);ymax=Math.max(ymax,lat);xmin=Math.min(xmin,lon);xmax=Math.max(xmax,lon);
-        }
-        if(xmin>east*1e5||xmax<west*1e5||ymin>north*1e5||ymax<south*1e5)continue;
-        point(a,b,true);
-        for(let j=t.gs[i];j<t.gs[i+1];j++)point(t.geo[2*j],t.geo[2*j+1],false);
-        point(c,d,false);edges++;
-      }
-      if(performance.now()-lastYield>12){
-        await new Promise(resolve=>setTimeout(resolve,0));
-        if(generation!==detailGeneration)return;
-        lastYield=performance.now();
-      }
+      const entry=await tileCells(t,local,coarse,alive,clock);
+      if(!entry||!alive())return;
+      entries.push(entry);
     }
-    detailView={path,anchor,edges};
-    const incomplete=local.size<keys.length;
-    detailHint.textContent=incomplete&&!native&&!standalone?'일부 지역 자료가 없습니다. 더보기 → 오프라인 지도에서 해당 시·도를 받아 주세요.':
-      incomplete?'일부 보행로를 읽지 못했습니다.':edges?'이 화면에 도보 자료의 길을 표시했습니다.':
-      standalone?'이 파일에는 서울 도보 자료만 들어 있습니다.':'이 화면에 표시할 보행로가 없습니다.';
+    detailView={key:detailKey,entries,incomplete:local.size<keys.length};
     api.invalidateBase();
   }
-  api.addOverlay({drawWalkingRoads({ctx,screen,camera,bl,tr}){
+  api.addOverlay({*drawWalkingRoads({ctx,screen,camera,bl,tr}){
     if(!supported||camera.z<13||!$('showWalkingRoads').checked){
-      if(detailKey)resetDetail();
-      detailHint.textContent=!supported?'보행로를 표시하려면 브라우저를 업데이트하세요.':'동네를 확대하면 보행로를 표시합니다.';
+      if(detailKey)resetDetail(false);
+      hint(!supported?'보행로를 표시하려면 브라우저를 업데이트하세요.':'동네를 확대하면 보행로를 표시합니다.');
       return;
     }
-    const bounds=[Math.floor(bl[0]*100)/100,Math.floor(bl[1]*100)/100,Math.ceil(tr[0]*100)/100,Math.ceil(tr[1]*100)/100];
-    const key=bounds.join(',');
+    const visible=core.tilesFor({lat:bl[1],lon:bl[0]},{lat:tr[1],lon:tr[0]},0),coarse=camera.z<14.5;
+    const key=(coarse?'c':'f')+visible.join(' ');
     if(key!==detailKey){
       detailKey=key;
       const generation=++detailGeneration;
       clearTimeout(detailTimer);
-      detailHint.textContent='주변 보행로를 불러오는 중…';
-      detailTimer=setTimeout(()=>loadDetail(bounds,generation).catch(()=>{
-        if(generation===detailGeneration)detailHint.textContent='보행로 자료를 불러오지 못했습니다.';
+      hint('주변 보행로를 불러오는 중…');
+      detailTimer=setTimeout(()=>loadDetail(visible,coarse,generation).catch(()=>{
+        if(generation===detailGeneration)hint('보행로 자료를 불러오지 못했습니다.');
       }),120);
     }
-    if(!detailView?.edges)return;
-    const origin=screen(detailView.anchor),scale=256*2**camera.z/pathScale;
-    ctx.save();ctx.translate(origin[0],origin[1]);ctx.scale(scale,scale);
-    ctx.strokeStyle=document.body.classList.contains('night-map')?'#52676a':'#a8b7a8';ctx.lineWidth=(camera.z>=15?1.4:0.85)/scale;
-    ctx.stroke(detailView.path);ctx.restore();
+    detailEdges=0;
+    const view=detailView;
+    if(!view)return;
+    let edges=0,pending=0;
+    const west=bl[0]*1e5,south=bl[1]*1e5,east=tr[0]*1e5,north=tr[1]*1e5,scale=256*2**camera.z/pathScale;
+    const out=ctx.canvas,dpr=ctx.getTransform().a,px=scale*dpr;
+    if(walkCanvas.width!==out.width||walkCanvas.height!==out.height){walkCanvas.width=out.width;walkCanvas.height=out.height;}
+    else{walkCtx.setTransform(1,0,0,1,0,0);walkCtx.clearRect(0,0,walkCanvas.width,walkCanvas.height);}
+    walkCtx.lineCap='butt';walkCtx.lineJoin='bevel';walkCtx.lineWidth=1/px;
+    walkCtx.strokeStyle=document.body.classList.contains('night-map')?'#52676a':'#a8b7a8';
+    for(const {anchor,cells} of view.entries){
+      const shown=cells.filter(c=>c.xmax>=west&&c.xmin<=east&&c.ymax>=south&&c.ymin<=north);
+      if(!shown.length)continue;
+      const origin=screen(anchor);
+      for(const cell of shown){
+        walkCtx.setTransform(px,0,0,px,origin[0]*dpr,origin[1]*dpr);
+        walkCtx.stroke(cell.path);edges+=cell.edges;
+        if((pending+=cell.edges)>4000){walkCtx.getImageData(0,0,1,1);pending=0;yield;if(detailView!==view)return;}
+      }
+    }
+    detailEdges=edges;
+    if(edges){
+      const width=(camera.z>=15?1.4:0.85)*dpr;
+      ctx.save();ctx.setTransform(1,0,0,1,0,0);
+      for(const [x,y] of width<1.4?[[0,0]]:width<2.4?[[0,0],[1,0],[0,1]]:[[0,0],[1,0],[0,1],[-1,0],[0,-1]]){ctx.drawImage(walkCanvas,x,y);yield;if(!walkCanvas.width)break;}
+      ctx.restore();
+    }
+    yield;
+    if(view.key===key)hint(view.incomplete&&!native&&!standalone?'일부 지역 자료가 없습니다. 더보기 → 오프라인 지도에서 해당 시·도를 받아 주세요.':
+      view.incomplete?'일부 보행로를 읽지 못했습니다.':detailEdges?'이 화면에 도보 자료의 길을 표시했습니다.':
+      standalone?'이 파일에는 서울 도보 자료만 들어 있습니다.':'이 화면에 표시할 보행로가 없습니다.');
   }});
   api.addOverlay({draw({ctx,screen,project}){
     const xy=p=>screen(project(p.lon,p.lat));ctx.save();
@@ -540,5 +588,5 @@
     $('navOffline')?.addEventListener('click',()=>setTimeout(renderWalkData,0));
   }
   render();
-  window.DURU_ROUTING={open,choose,pick,get state(){return {start,goal,result,guide:guide&&{total:guide.total,legs:guide.legs.map(l=>({word:l.word,where:l.where,from:l.from,len:l.len}))},progress,zones:zones.map(z=>({...z})),busy,detailEdges:detailView?.edges||0,loadedRegions:[...packs.keys()],tilesLoaded:tiles.size};},regions:index.regions,WALK_CACHE};
+  window.DURU_ROUTING={open,choose,pick,get state(){return {start,goal,result,guide:guide&&{total:guide.total,legs:guide.legs.map(l=>({word:l.word,where:l.where,from:l.from,len:l.len}))},progress,zones:zones.map(z=>({...z})),busy,detailEdges,loadedRegions:[...packs.keys()],tilesLoaded:tiles.size};},regions:index.regions,WALK_CACHE};
 })();
