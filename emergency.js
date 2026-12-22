@@ -173,7 +173,7 @@
     if(saved&&!points.some(p=>p.lat===saved.lat&&p.lon===saved.lon))points.push(saved);
     const input=$('survivalTarget');
     input.replaceChildren(new Option('목표 지정 안 함',''));
-    for(const [i,p] of points.entries())input.add(new Option(p.n+' · '+p.lat.toFixed(4)+', '+p.lon.toFixed(4),String(i)));
+    for(const [i,p] of points.entries())input.add(new Option(p.n+' · '+p.lat.toFixed(5)+', '+p.lon.toFixed(5),String(i)));
     const index=points.findIndex(p=>p.lon===saved?.lon&&p.lat===saved?.lat);
 
     input.value=index<0?'':String(index);
