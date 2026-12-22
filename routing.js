@@ -308,7 +308,7 @@
       if(from.gps&&!freshGps(from.gps))throw Error('gps');
       result=core.route(graph,s,t,{zones,maxMs:2500});
       const km=m=>m<1000?Math.round(m)+'m':(m/1000).toFixed(1)+'km';
-      const scope=missing.length?'저장된 자료 범위에서 계산했습니다. ':'';
+      const scope=missing.length?`${missing.map(r=>r.label).join('·')} 도보 자료 제외 · 저장된 자료 범위에서 계산했습니다. `:'';
       status(result.status==='found'?`${scope}도로 구간 약 ${km(result.meters)} · ${result.hasSteps?'계단 포함 · ':''}현장 통행·안전 미확인. 선택점과 도로 사이 ${Math.round(start.offsetMeters)}m / ${Math.round(goal.offsetMeters)}m는 경로에 포함되지 않으며 접근 확인이 필요합니다.`:(result.status==='no_path'&&missing.length?missingMessage(missing):messages[result.status]||'경로를 계산하지 못했습니다.'));
     }catch(e){
       if(run!==routeRun)return;
@@ -431,9 +431,13 @@
   const walkBox=document.createElement('section');walkBox.id='walkData';walkBox.className='walk-data';
   walkBox.innerHTML=`<h3>도보 길찾기 자료 (시·도별)</h3><p class="small-note" id="walkDataNote"></p><div id="walkDataList" class="walk-data-list"></div>`;
   const walkAnchor=$('installApp')||$('cacheMap');if(walkAnchor)walkAnchor.after(walkBox);else $('helpDialog')?.querySelector('.modal-card')?.append(walkBox);
-  async function savedSet(){if(native)return new Set(index.regions.map(r=>r.id));try{const c=await caches.open(WALK_CACHE),out=new Set();for(const r of index.regions)if(await c.match(fileUrl(r)))out.add(r.id);return out;}catch(_){return new Set();}}
+  const walkStatus=document.createElement('div');
+  walkStatus.className='small-note';walkStatus.setAttribute('role','status');
+  if(!native&&!standalone)$('offlineState').after(walkStatus);
+  async function savedSet(){if(native)return new Set(index.regions.map(r=>r.id));try{const c=await caches.open(WALK_CACHE),out=new Set();for(const r of index.regions)if(await c.match(fileUrl(r)))out.add(r.id);return out;}catch(_){return null;}}
   async function renderWalkData(){
-    const saved=await savedSet(),total=index.regions.reduce((n,r)=>n+r.bytes,0),have=index.regions.filter(r=>saved.has(r.id)).reduce((n,r)=>n+r.bytes,0);
+    const stored=await savedSet(),saved=stored||new Set(),total=index.regions.reduce((n,r)=>n+r.bytes,0),have=index.regions.filter(r=>saved.has(r.id)).reduce((n,r)=>n+r.bytes,0);
+    walkStatus.textContent=stored?'도보 길찾기 · '+stored.size+'/'+index.regions.length+'개 지역 저장됨'+(stored.size<index.regions.length?' · 필요한 지역은 아래에서 따로 받으세요.':''):'도보 자료 저장 상태를 확인할 수 없습니다.';
     $('walkDataNote').textContent=native?`앱에 전국 도보 자료가 들어 있습니다(${(total/1e6).toFixed(0)}MB). 따로 받을 필요가 없습니다.`:
       `길찾기를 처음 쓰면 그 지역 자료를 자동으로 받아 저장합니다. 인터넷이 끊길 때를 대비해 사는 곳·다니는 곳을 미리 받아 두세요. 저장됨 ${(have/1e6).toFixed(1)}MB / 전국 ${(total/1e6).toFixed(0)}MB`;
     if(native){$('walkDataList').innerHTML='';return;}

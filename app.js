@@ -43,7 +43,7 @@
   const shareNav=document.createElement('button');shareNav.id='navShare';shareNav.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16m-4-4 4 4-4 4M20 17H4m4-4-4 4 4 4"/></svg>위치 공유';$('navOffline').before(shareNav);
   shareNav.onclick=()=>{showHelp();$('offlineState').textContent='위치 공유 기능을 불러오지 못했습니다. 최신 지도 앱이나 지도 파일을 다시 받아주세요.';};
   function showOfflineFailure(message){offlineError=String(message).slice(0,700);updateOffline();for(const fail of offlineFailures)fail(Error(offlineError));}
-  function waitForActive(reg){if(reg?.active)return Promise.resolve(reg);return new Promise((resolve,reject)=>{let worker;const done=(error)=>{clearTimeout(timer);offlineFailures.delete(fail);worker?.removeEventListener('statechange',inspect);reg?.removeEventListener('updatefound',inspect);error?reject(error):resolve(reg);};const fail=e=>done(e);const inspect=()=>{if(reg.active){done();return;}const next=reg.installing||reg.waiting;if(next&&next!==worker){worker?.removeEventListener('statechange',inspect);worker=next;worker.addEventListener('statechange',inspect);}if(worker?.state==='redundant')done(Error(offlineError||'지도 설치가 완료되지 않았습니다. 크롬에서 다시 열거나 HTML 파일을 저장하세요.'));};const timer=setTimeout(()=>done(Error(offlineError||'지도 설치가 오래 걸립니다. 연결을 확인하거나 HTML 파일을 저장하세요.')),120000);offlineFailures.add(fail);reg.addEventListener('updatefound',inspect);inspect();});}
+  function waitForActive(reg){if(reg?.active)return Promise.resolve(reg);return new Promise((resolve,reject)=>{let worker;const done=(error)=>{clearTimeout(timer);offlineFailures.delete(fail);worker?.removeEventListener('statechange',inspect);reg?.removeEventListener('updatefound',inspect);error?reject(error):resolve(reg);};const fail=e=>done(e);const inspect=()=>{if(reg.active){done();return;}const next=reg.installing||reg.waiting;if(next&&next!==worker){worker?.removeEventListener('statechange',inspect);worker=next;worker.addEventListener('statechange',inspect);}if(worker?.state==='redundant')done(Error(offlineError||'지도 설치가 완료되지 않았습니다.'));};const timer=setTimeout(()=>done(Error(offlineError||'지도 설치가 오래 걸립니다. 연결을 확인하거나 HTML 파일을 저장하세요.')),120000);offlineFailures.add(fail);reg.addEventListener('updatefound',inspect);inspect();});}
 
   const pinKinds={place:'일반 장소',meeting:'가족 합류',shelter:'직접 확인한 대피 장소',caution:'주의 지점',supply:'확인할 장소'};
   let pins=[];
@@ -672,7 +672,7 @@
   $('dataInfo').innerHTML=dataInfo();
   $('dataInfo').lastElementChild.id='connectionInfo';
   if(!standalone){
-    const apkLink=document.createElement('a');apkLink.id='downloadApk';apkLink.className='secondary-button wide';apkLink.href='./duru-android.apk';apkLink.download='생존나침반-1.9.2-베타.apk';apkLink.textContent='안드로이드 앱 1.9.2 베타 설치 파일 받기 · 전국 도보 자료 포함';
+    const apkLink=document.createElement('a');apkLink.id='downloadApk';apkLink.className='secondary-button wide';apkLink.href='./duru-android.apk';apkLink.download='생존나침반-1.9.3-베타.apk';apkLink.textContent='안드로이드 앱 1.9.3 베타 설치 파일 받기 · 전국 도보 자료 포함';
     const apkInfo=document.createElement('p');apkInfo.className='small-note';apkInfo.textContent='안드로이드 8 이상용 직접 설치 파일입니다. 지도 자료가 앱에 포함되어 설치 뒤에는 로그인과 인터넷 연결 없이 실행할 수 있습니다. 기존 내 장소·계획은 각각 백업 후 앱에서 가져오세요.';
     const installGuide=document.createElement('a');
     installGuide.href='https://jurmi-a.github.io/survival-compass-map-site/download.html';
@@ -681,12 +681,40 @@
     installGuide.target='_blank';installGuide.rel='noopener';
     $('downloadMap').before(apkLink,installGuide,apkInfo);
   }
-  function updateOffline(){const el=$('statusPill');el.textContent=nativeApp?'오프라인 준비됨':standalone?'파일로 사용 중':offlineError?'저장 오류 확인':offlineReady?'오프라인 준비됨':navigator.onLine?'지도 저장하기':'저장 상태 확인';el.classList.toggle('ready',standalone||offlineReady);$('offlineState').textContent=offlineError|| (nativeApp?'✓ 오프라인 지도 사용 가능':standalone?'이 파일에는 지도 자료가 모두 들어 있습니다. 파일을 보관하면 인터넷 없이 열 수 있습니다. 홈 화면 설치와 GPS는 브라우저에 따라 제한될 수 있습니다.':offlineReady?'✓ 이 기기에 지도와 앱 화면을 저장했습니다. 비행기 모드에서도 다시 열어 확인하세요.':'지도를 저장하면 인터넷이 끊겨도 이 주소에서 다시 열 수 있습니다.');$('cacheMap').disabled=standalone;$('cacheMap').textContent=standalone?'지도 자료가 파일에 포함되어 있습니다':offlineReady?'저장한 지도 다시 확인':'이 휴대폰에 지도 저장';}
+  let savingOffline=false;
+  function updateOffline(){
+    const el=$('statusPill');
+    if(savingOffline){
+      el.textContent='지도 저장 중';
+      $('offlineState').textContent='전국 지도를 저장하고 있습니다. 완료될 때까지 이 화면을 열어 두세요.';
+      $('cacheMap').disabled=true;
+      $('cacheMap').textContent='지도 저장 중…';
+      return;
+    }
+    el.textContent=nativeApp?'오프라인 준비됨':standalone?'파일로 사용 중':offlineError?'저장 오류 확인':offlineReady?'오프라인 준비됨':navigator.onLine?'지도 저장하기':'저장 상태 확인';el.classList.toggle('ready',standalone||offlineReady);$('offlineState').textContent=offlineError|| (nativeApp?'✓ 오프라인 지도 사용 가능':standalone?'이 파일에는 지도 자료가 모두 들어 있습니다. 파일을 보관하면 인터넷 없이 열 수 있습니다. 홈 화면 설치와 GPS는 브라우저에 따라 제한될 수 있습니다.':offlineReady?'✓ 이 기기에 지도와 앱 화면을 저장했습니다. 비행기 모드에서도 다시 열어 확인하세요.':'지도를 저장하면 인터넷이 끊겨도 이 주소에서 다시 열 수 있습니다.');$('cacheMap').disabled=standalone;$('cacheMap').textContent=standalone?'지도 자료가 파일에 포함되어 있습니다':offlineReady?'저장한 지도 다시 확인':'이 휴대폰에 지도 저장';if(offlineError&&!standalone&&!nativeApp)offlineFailureHelp();}
   function showHelp(){updateOffline();$('helpDialog').showModal();updateStorageInfo();}
   async function updateStorageInfo(){let el=$('storageInfo');if(!el){el=document.createElement('p');el.id='storageInfo';el.className='info-note';$('exportPins').parentElement.after(el);}let text=nativeApp?'지도는 앱에 포함되어 있습니다. 앱 삭제·데이터 삭제 시 내 장소와 계획은 지워집니다.':'저장 지속성: 브라우저 데이터 삭제나 기기 상태에 따라 지도가 사라질 수 있습니다.';try{if(!nativeApp&&navigator.storage?.persisted)text=(await navigator.storage.persisted())?'브라우저 지속 저장: 허용됨. 직접 데이터 삭제 시에는 지도가 지워집니다.':'브라우저 지속 저장: 보장되지 않음. 별도 지도 파일과 백업도 보관하세요.';const ts=localStorage.getItem('duru-pins-last-backup');text+=' 마지막 내 장소 백업 파일 생성: '+(ts?new Date(Number(ts)).toLocaleString('ko-KR'):'없음');}catch(_){}el.textContent=text;}
   $('navOffline').onclick=showHelp;$('statusPill').onclick=showHelp;$('sources').onclick=()=>{showHelp();document.querySelector('.data-details').open=true;};$('closeHelp').onclick=()=>$('helpDialog').close();$('helpDialog').onclick=e=>{if(e.target===$('helpDialog'))$('helpDialog').close();};
-  async function checkCache(){if(standalone){offlineReady=true;updateOffline();return;}if(!('serviceWorker'in navigator)||!isSecureContext){updateOffline();return;}try{const r=await navigator.serviceWorker.ready;const channel=new MessageChannel();channel.port1.onmessage=e=>{if(e.data?.type==='CACHE_STATUS'){offlineReady=!!e.data.ready;updateOffline();if(offlineReady&&navigator.storage?.persist)navigator.storage.persist().catch(()=>{});}};r.active?.postMessage({type:'STATUS'},[channel.port2]);}catch(_){} }
-  async function saveOffline(){if(standalone)return;$('cacheMap').disabled=true;$('cacheMap').textContent='전국 지도를 저장하고 있습니다…';try{if(!('serviceWorker'in navigator))throw Error('이 브라우저는 오프라인 저장을 지원하지 않습니다. HTML 파일을 저장해주세요.');const setup=await workerSetup;if(!setup)throw Error(offlineError||'이 브라우저에서 지도 설치를 시작하지 못했습니다. 안드로이드 크롬에서 열거나 지도 HTML 파일을 저장하세요.');const reg=await waitForActive(setup);const result=await new Promise((resolve,reject)=>{const mc=new MessageChannel();const timer=setTimeout(()=>reject(Error('저장 시간이 오래 걸립니다. 연결 상태를 확인하고 다시 시도하세요.')),90000);mc.port1.onmessage=e=>{clearTimeout(timer);e.data.ok?resolve(e.data):reject(Error(e.data.error||'지도 저장에 실패했습니다.'));};reg.active.postMessage({type:'CACHE_ALL'},[mc.port2]);});offlineReady=true;offlineError='';updateOffline();toast('지도 저장 완료. 비행기 모드로 확인해보세요.');if(navigator.storage?.persist)navigator.storage.persist().catch(()=>{});}catch(e){showOfflineFailure(e.message);toast(e.message);}finally{$('cacheMap').disabled=false;}}
+  async function checkCache(){if(standalone){offlineReady=true;updateOffline();return;}if(!('serviceWorker'in navigator)||!isSecureContext){showOfflineFailure('이 환경에서는 오프라인 저장을 지원하지 않습니다.');return;}try{const r=await navigator.serviceWorker.ready;const channel=new MessageChannel();channel.port1.onmessage=e=>{if(e.data?.type==='CACHE_STATUS'){offlineReady=!!e.data.ready;updateOffline();if(offlineReady&&navigator.storage?.persist)navigator.storage.persist().catch(()=>{});}};r.active?.postMessage({type:'STATUS'},[channel.port2]);}catch(_){} }
+  function registerOffline(){
+    return navigator.serviceWorker.register('./sw.js').then(reg=>{const watch=()=>{const worker=reg.installing;if(worker)worker.addEventListener('statechange',()=>{if(worker.state==='redundant'&&!reg.active&&!offlineError)showOfflineFailure('지도 설치가 완료되지 않았습니다.');});};reg.addEventListener('updatefound',watch);watch();checkCache();return reg;}).catch(e=>{showOfflineFailure('지도 저장 기능을 시작하지 못했습니다. ('+e.name+': '+e.message+')');return null;});
+  }
+  function offlineFailureHelp(){
+    const apple=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+    const home=window.navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;
+    const details=document.createElement('details'),summary=document.createElement('summary'),reason=document.createElement('p');
+    summary.textContent='오류 자세히 보기';
+    reason.style.overflowWrap='anywhere';reason.textContent=offlineError;
+    details.append(summary,reason);
+    $('offlineState').replaceChildren(offlineReady?'새 지도 저장 실패 · 기존 지도는 유지됩니다. ':'지도 저장을 완료하지 못했습니다. ',
+      home?'':apple?'Safari에서 지도를 홈 화면에 추가하고 새 아이콘으로 열어 주세요.':'크롬(Chrome) 등 외부 브라우저에서 지도 주소를 열어 주세요.',
+      ' 연결과 저장 공간을 확인한 뒤 다시 시도하세요.',details);
+    $('cacheMap').textContent='지도 저장 다시 시도';
+  }
+  async function saveOffline(){if(standalone||savingOffline)return;
+    const failed=!!offlineError;
+    offlineError='';savingOffline=true;updateOffline();
+    try{if(!('serviceWorker'in navigator))throw Error('이 브라우저는 오프라인 저장을 지원하지 않습니다.');if(!isSecureContext)throw Error('HTTPS 연결이 필요합니다.');if(failed||!workerSetup)workerSetup=registerOffline();const setup=await workerSetup;if(!setup)throw Error(offlineError||'이 브라우저에서 지도 설치를 시작하지 못했습니다. 안드로이드 크롬에서 열거나 지도 HTML 파일을 저장하세요.');const reg=await waitForActive(setup);const result=await new Promise((resolve,reject)=>{const mc=new MessageChannel();const timer=setTimeout(()=>reject(Error('저장 시간이 오래 걸립니다. 연결 상태를 확인하고 다시 시도하세요.')),90000);mc.port1.onmessage=e=>{clearTimeout(timer);e.data.ok?resolve(e.data):reject(Error(e.data.error||'지도 저장에 실패했습니다.'));};reg.active.postMessage({type:'CACHE_ALL'},[mc.port2]);});offlineReady=true;offlineError='';updateOffline();toast('지도 저장 완료. 비행기 모드로 확인해보세요.');if(navigator.storage?.persist)navigator.storage.persist().catch(()=>{});}catch(e){showOfflineFailure(e.message);toast('지도 저장 실패 · 저장 안내를 확인하세요.');}finally{savingOffline=false;updateOffline();}}
   $('cacheMap').onclick=saveOffline;
   window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;$('installApp').classList.remove('hidden');});$('installApp').onclick=async()=>{if(!installPrompt)return;await installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$('installApp').classList.add('hidden');};
   async function downloadBlob(blob,name){if(window.DURU_SAVE_BACKUP)return window.DURU_SAVE_BACKUP(name,await blob.text());const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),15000);return true;}
@@ -695,7 +723,7 @@
   $('importPins').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{if(f.size>2000000)throw Error('백업 파일이 너무 큽니다.');const doc=JSON.parse(await f.text());if(doc.app!=='두루지도'||!Array.isArray(doc.pins)||doc.pins.length>5000||!doc.pins.every(validPin))throw Error('올바른 생존나침반 백업 파일이 아닙니다.');for(const p of doc.pins)if(!isSaved(p))pins.push({n:p.n,lon:p.lon,lat:p.lat,type:typeof p.type==='string'?p.type.slice(0,64):'저장 장소',kind:p.kind||'place',note:p.note||'',checkedAt:p.checkedAt||'',facility:p.facility===true});const stored=savePins();updateCount();requestDraw();if(stored)toast('내 장소를 불러왔습니다.');}catch(err){toast(err.message||'백업 파일을 읽지 못했습니다.');}e.target.value='';};
   window.addEventListener('online',()=>{updateOffline();checkCache();});window.addEventListener('offline',updateOffline);window.addEventListener('resize',resize);
   setHeader(headerClosed,false);resize();fit();updateCount();updateOffline();
-  if(!standalone&&'serviceWorker'in navigator&&isSecureContext){navigator.serviceWorker.addEventListener('message',e=>{if(e.origin&&e.origin!==location.origin)return;const d=e.data||{};if(d.type==='OFFLINE_INSTALL_PROGRESS'||d.type==='OFFLINE_INSTALL_READY')updateBanner(d);else if(d.type==='OFFLINE_INSTALL_ERROR'){updateBanner(d);if(d.reason!=='update')showOfflineFailure(d.error);}});workerSetup=navigator.serviceWorker.register('./sw.js').then(reg=>{const watch=()=>{const worker=reg.installing;if(worker)worker.addEventListener('statechange',()=>{if(worker.state==='redundant'&&!reg.active&&!offlineError)showOfflineFailure('지도 설치가 완료되지 않았습니다. 안드로이드 크롬에서 다시 열거나 지도 HTML 파일을 저장하세요.');});};reg.addEventListener('updatefound',watch);watch();checkCache();return reg;}).catch(e=>{showOfflineFailure('이 브라우저에서 오프라인 저장을 시작할 수 없습니다. 안드로이드 크롬에서 열거나 지도 HTML 파일을 저장하세요. ('+e.name+': '+e.message+')');return null;});navigator.serviceWorker.addEventListener('controllerchange',checkCache);}else checkCache();
+  if(!standalone&&'serviceWorker'in navigator&&isSecureContext){navigator.serviceWorker.addEventListener('message',e=>{if(e.origin&&e.origin!==location.origin)return;const d=e.data||{};if(d.type==='OFFLINE_INSTALL_PROGRESS'||d.type==='OFFLINE_INSTALL_READY')updateBanner(d);else if(d.type==='OFFLINE_INSTALL_ERROR'){updateBanner(d);if(d.reason!=='update')showOfflineFailure(d.error);}});workerSetup=registerOffline();navigator.serviceWorker.addEventListener('controllerchange',checkCache);}else checkCache();
 
   // Update/download progress never blocks the map: the saved version keeps working until the user reopens.
   const banner=document.createElement('div');banner.id='updateBanner';banner.className='update-banner hidden';banner.setAttribute('role','status');banner.setAttribute('aria-live','polite');
@@ -1284,7 +1312,7 @@ window.addEventListener('DOMContentLoaded',()=>{
       <button data-go="navShare" data-tab="receive" id="btPrefs">블루투스로 받기</button>
       <p id="btHint"></p><button data-go="open-trail">이동 기록 확인과 삭제</button>`],
     ['앱 정보','M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 11v5m0-9v.2',`
-      <p>지도 버전 1.9.2 베타 · 지도 하단 정렬과 이동·확대 성능 개선</p>
+      <p>지도 버전 1.9.3 베타 · 웹 지도 저장 재시도와 도보 자료 저장 상태 안내</p>
       <button data-go="navOffline">저장 및 업데이트 확인</button><button data-go="sources">지도 자료 출처</button>
       <button id="resetPrefs">설정 초기화</button>`]
   ];

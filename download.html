@@ -109,14 +109,14 @@ dialog button{background:#ddf7ef;margin-top:12px}
 <div class="copy">
 <p class="kicker">대한민국 오프라인 재난 대비 지도</p>
 <h1>통신이 끊겨도<br><span>길을 찾을 수 있게</span></h1>
-<p class="lead">전국 도보 지도와 비상급수시설, 재난별 행동요령을 휴대폰에 담아두세요. 회원가입 없이 사용할 수 있어요. iPhone에서는 지도를 미리 저장해 주세요.</p>
+<p class="lead">전국 도보 지도와 비상급수시설, 재난별 행동요령을 휴대폰에 담아두세요. 회원가입 없이 사용할 수 있어요. 웹과 iPhone에서는 바탕 지도와 필요한 지역의 도보 자료를 각각 저장하세요.</p>
 <div id="kakao" class="note" hidden>카카오톡에서 설치가 안 되면 메뉴에서 ‘다른 브라우저로 열기’를 선택하거나 이 페이지 주소를 복사해 안드로이드는 Chrome, iPhone은 Safari에서 열어 주세요.<br><button data-copy>페이지 주소 복사</button></div>
 <div class="row install">
-<a class="btn primary" id="apk" href="./duru-android.apk" download="생존나침반-1.9.2-베타.apk"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg><span>Android <span>앱 다운로드</span></span></a>
+<a class="btn primary" id="apk" href="./duru-android.apk" download="생존나침반-1.9.3-베타.apk"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg><span>Android <span>앱 다운로드</span></span></a>
 <a class="btn" id="iphoneLink" href="#iphone"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="4"/><path d="M10 18h4"/></svg><span>iPhone <span>설치하기</span></span></a>
 <a class="web-link" href="./">웹 지도 열기 ↗</a>
 </div>
-<p class="meta">Android 8 이상 · v1.9.2 베타 · 33.5 MB</p>
+<p class="meta">Android 8 이상 · v1.9.3 베타 · 33.5 MB</p>
 <div class="shortcut"><a href="#how">설치 방법 ↓</a><button data-copy>링크 복사</button></div>
 <div class="qr"><img src="./download-qr.png" alt="다운로드 페이지 QR 코드"><div><strong>휴대폰으로 열기</strong>카메라로 QR 코드를 스캔하세요.<br><a href="#how">설치 방법 보기 ↓</a></div></div>
 </div>
@@ -147,7 +147,7 @@ dialog button{background:#ddf7ef;margin-top:12px}
 <details id="integrity"><summary>설치 파일 확인하기 · SHA-256</summary><p>받은 APK를 선택하면 이 페이지의 배포 파일과 같은지 비교합니다. 파일은 기기에서만 읽습니다.</p>
 <label for="check">APK 선택</label> <input type="file" id="check" accept=".apk">
 <output id="verify" aria-live="polite"></output>
-<p class="small">v1.9.2 · 33487686 바이트</p><code id="digest">e1cf7f6cc064f7e479055d0f86d4c689b975bb958518a69fd6efd88794a2050a</code>
+<p class="small">v1.9.3 · 33487687 바이트</p><code id="digest">36c9830554cff794f4b6e51d2ee6f9d7a72b4d7fcae11bc03bdec62fc0c962b8</code>
 <p class="small">해시가 같아도 배포처의 신뢰성까지 보장하지는 않습니다.</p></details>
 <details id="iphone">
 <summary>2. iPhone 설치 방법 · Safari 웹 앱</summary>
@@ -159,6 +159,7 @@ dialog button{background:#ddf7ef;margin-top:12px}
 <p><a href="https://support.apple.com/ko-kr/guide/iphone/iphea86e5236/ios" target="_blank" rel="noopener">Apple 공식 안내 ↗</a></p>
 </details>
 <details><summary>업데이트 내역</summary>
+<p><b>1.9.3</b>　웹에서 지도 저장 실패 시 다시 시도할 수 있고 저장한 도보 자료의 지역 수를 확인할 수 있습니다. 일부 지역 자료 없이 경로를 계산하면 빠진 지역 이름이 표시됩니다.</p>
 <p><b>1.9.2</b>　화면 크기에 맞춰 범례·축척·진북 표시를 정리하고 지도를 움직일 때 그리기 부담을 줄였습니다.</p>
 <p><b>1.9.1</b>　시설 검색 속도를 개선하고 가로 화면에서 검색 조건과 결과를 나란히 볼 수 있게 했습니다. 야간 모드의 제목 색상도 고쳤습니다.
 </p>
@@ -195,7 +196,7 @@ $('installLink').onclick=()=>{$('install').open=true;};
 const url='https://jurmi-a.github.io/survival-compass-map-site/download.html';
 $('address').value=url;
 $('kakao').hidden=!/KAKAOTALK/i.test(navigator.userAgent);
-const shots={map:'부산 일대의 도로와 시설이 표시된 지도',survival:'생존 모드에서 목표까지 거리와 방향을 보는 예시',water:'종로구 비상급수시설 검색 결과'};
+const shots={map:'부산 일대의 도로와 시설이 표시된 지도',survival:'생존 모드의 재난 유형 선택과 GPS 측정, 목표 지정 화면',water:'종로구 비상급수시설 검색 결과'};
 document.querySelectorAll('[data-shot]').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('[data-shot]').forEach(t=>t.setAttribute('aria-pressed',String(t===b)));
   const key=b.dataset.shot;
@@ -223,12 +224,12 @@ $('check').onchange=async e=>{
   const f=e.target.files[0],out=$('verify');
   out.textContent='';
   if(!f)return;
-  if(f.size!==33487686){out.textContent='파일 크기가 다릅니다. 설치하지 말고 버전을 확인하세요.';return;}
+  if(f.size!==33487687){out.textContent='파일 크기가 다릅니다. 설치하지 말고 버전을 확인하세요.';return;}
   out.textContent='확인 중…';
   try{
     const bytes=await crypto.subtle.digest('SHA-256',await f.arrayBuffer());
     const hex=Array.from(new Uint8Array(bytes),v=>v.toString(16).padStart(2,'0')).join('');
-    if($('check').files[0]===f)out.textContent=hex===$('digest').textContent?'일치합니다. v1.9.2 배포 파일과 같습니다.':'파일이 다릅니다. 설치하지 마세요.';
+    if($('check').files[0]===f)out.textContent=hex===$('digest').textContent?'일치합니다. v1.9.3 배포 파일과 같습니다.':'파일이 다릅니다. 설치하지 마세요.';
   }catch{if($('check').files[0]===f)out.textContent='이 브라우저에서 확인하지 못했습니다.';}
 };
 for(let i=0;i<32;i++){
