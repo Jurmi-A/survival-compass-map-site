@@ -646,7 +646,7 @@
   const pointers=new Map();let gesture=null,lastTap=0;
   canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[e.offsetX,e.offsetY]);if(pointers.size===1)gesture={x:e.offsetX,y:e.offsetY,cx:camera.x,cy:camera.y,moved:false,time:performance.now()};else if(pointers.size===2){const a=[...pointers.values()];gesture={distance:Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]),z:camera.z,cx:camera.x,cy:camera.y,mx:(a[0][0]+a[1][0])/2,my:(a[0][1]+a[1][1])/2,moved:true};}canvas.style.cursor='grabbing';});
   canvas.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId)||!gesture)return;pointers.set(e.pointerId,[e.offsetX,e.offsetY]);if(pointers.size===1&&!gesture.distance){const dx=e.offsetX-gesture.x,dy=e.offsetY-gesture.y;if(Math.hypot(dx,dy)>5){gesture.moved=true;resetOrigin();}const s=256*2**camera.z;camera.x=gesture.cx-dx/s;camera.y=gesture.cy-dy/s;}else if(pointers.size===2&&gesture.distance){resetOrigin();const a=[...pointers.values()],d=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);camera.z=clamp(gesture.z+Math.log2(d/Math.max(gesture.distance,1)),5,MAX_ZOOM);const s0=256*2**gesture.z,s1=256*2**camera.z;camera.x=gesture.cx+(gesture.mx-w/2)/s0-((a[0][0]+a[1][0])/2-w/2)/s1;camera.y=gesture.cy+(gesture.my-h/2)/s0-((a[0][1]+a[1][1])/2-h/2)/s1;}interact();requestDraw();});
-  function pointerUp(e){if(!pointers.has(e.pointerId))return;const g=gesture;if(pointers.size===1&&g&&!g.moved&&!g.distance){const p=at(e.offsetX,e.offsetY);if(performance.now()-lastTap<300){zoom(1,e.offsetX,e.offsetY);lastTap=0;}else{lastTap=performance.now();const overlayHit=overlays.map(o=>o.hit?.(e.offsetX,e.offsetY)).find(Boolean);if(overlayHit){overlayHit();pointers.delete(e.pointerId);gesture=null;return;}const near=nearest(e.offsetX,e.offsetY);if(near?.d<24)selectPlace(near.p,false);else selectPlace({n:'선택한 위치',lon:p[0],lat:p[1],type:'선택한 위치'},false);}}pointers.delete(e.pointerId);if(pointers.size===1){const point=[...pointers.values()][0];gesture={x:point[0],y:point[1],cx:camera.x,cy:camera.y,moved:true,time:performance.now()};}else gesture=null;canvas.style.cursor='grab';}
+  function pointerUp(e){if(!pointers.has(e.pointerId))return;const g=gesture;if(pointers.size===1&&g&&!g.moved&&!g.distance){const p=at(e.offsetX,e.offsetY);if(window.DURU_ROUTING?.pick?.({lon:p[0],lat:p[1]})){lastTap=0;}else if(performance.now()-lastTap<300){zoom(1,e.offsetX,e.offsetY);lastTap=0;}else{lastTap=performance.now();const overlayHit=overlays.map(o=>o.hit?.(e.offsetX,e.offsetY)).find(Boolean);if(overlayHit){overlayHit();pointers.delete(e.pointerId);gesture=null;return;}const near=nearest(e.offsetX,e.offsetY);if(near?.d<24)selectPlace(near.p,false);else selectPlace({n:'선택한 위치',lon:p[0],lat:p[1],type:'선택한 위치'},false);}}pointers.delete(e.pointerId);if(pointers.size===1){const point=[...pointers.values()][0];gesture={x:point[0],y:point[1],cx:camera.x,cy:camera.y,moved:true,time:performance.now()};}else gesture=null;canvas.style.cursor='grab';}
   canvas.addEventListener('pointerup',pointerUp);canvas.addEventListener('pointercancel',e=>{pointers.delete(e.pointerId);gesture=null;});
   canvas.addEventListener('wheel',e=>{e.preventDefault();interact();zoom(e.deltaY<0?.35:-.35,e.offsetX,e.offsetY);},{passive:false});
   canvas.addEventListener('keydown',e=>{const s=256*2**camera.z;if(e.key==='+'||e.key==='=')zoom(1);else if(e.key==='-')zoom(-1);else if(e.key.startsWith('Arrow')){resetOrigin();e.preventDefault();if(e.key==='ArrowLeft')camera.x-=80/s;if(e.key==='ArrowRight')camera.x+=80/s;if(e.key==='ArrowUp')camera.y-=80/s;if(e.key==='ArrowDown')camera.y+=80/s;requestDraw();}});
@@ -681,7 +681,7 @@
     installGuide.target='_blank';installGuide.rel='noopener';
     $('downloadMap').before(apkLink,installGuide,apkInfo);
   }
-  let savingOffline=false;
+  let savingOffline=false,manualProgress='';
   function updateOffline(){
     const el=$('statusPill');
     if(savingOffline){
@@ -713,8 +713,12 @@
   }
   async function saveOffline(){if(standalone||savingOffline)return;
     const failed=!!offlineError;
-    offlineError='';savingOffline=true;updateOffline();
-    try{if(!('serviceWorker'in navigator))throw Error('이 브라우저는 오프라인 저장을 지원하지 않습니다.');if(!isSecureContext)throw Error('HTTPS 연결이 필요합니다.');if(failed||!workerSetup)workerSetup=registerOffline();const setup=await workerSetup;if(!setup)throw Error(offlineError||'이 브라우저에서 지도 설치를 시작하지 못했습니다. 안드로이드 크롬에서 열거나 지도 HTML 파일을 저장하세요.');const reg=await waitForActive(setup);const result=await new Promise((resolve,reject)=>{const mc=new MessageChannel();const timer=setTimeout(()=>reject(Error('저장 시간이 오래 걸립니다. 연결 상태를 확인하고 다시 시도하세요.')),90000);mc.port1.onmessage=e=>{clearTimeout(timer);e.data.ok?resolve(e.data):reject(Error(e.data.error||'지도 저장에 실패했습니다.'));};reg.active.postMessage({type:'CACHE_ALL'},[mc.port2]);});offlineReady=true;offlineError='';updateOffline();toast('지도 저장 완료. 비행기 모드로 확인해보세요.');if(navigator.storage?.persist)navigator.storage.persist().catch(()=>{});}catch(e){showOfflineFailure(e.message);toast('지도 저장 실패 · 저장 안내를 확인하세요.');}finally{savingOffline=false;updateOffline();}}
+    offlineError='';savingOffline=true;manualProgress='';let saved=false;updateOffline();
+    try{if(!('serviceWorker'in navigator))throw Error('이 브라우저는 오프라인 저장을 지원하지 않습니다.');if(!isSecureContext)throw Error('HTTPS 연결이 필요합니다.');if(failed||!workerSetup)workerSetup=registerOffline();const setup=await workerSetup;if(!setup)throw Error(offlineError||'이 브라우저에서 지도 설치를 시작하지 못했습니다. 안드로이드 크롬에서 열거나 지도 HTML 파일을 저장하세요.');const reg=await waitForActive(setup);const result=await new Promise((resolve,reject)=>{const mc=new MessageChannel();const timer=setTimeout(()=>reject(Error('저장 시간이 오래 걸립니다. 연결 상태를 확인하고 다시 시도하세요.')),90000);mc.port1.onmessage=e=>{clearTimeout(timer);e.data.ok?resolve(e.data):reject(Error(e.data.error||'지도 저장에 실패했습니다.'));};reg.active.postMessage({type:'CACHE_ALL'},[mc.port2]);});offlineReady=true;offlineError='';saved=true;updateOffline();toast('지도 저장 완료. 비행기 모드로 확인해보세요.');if(navigator.storage?.persist)navigator.storage.persist().catch(()=>{});}catch(e){showOfflineFailure(e.message);toast('지도 저장 실패 · 저장 안내를 확인하세요.');}finally{
+      savingOffline=false;updateOffline();
+      // A manual save reports progress to every page but its result only to this one, so close the progress bar here.
+      if(manualProgress)updateBanner({type:saved?'OFFLINE_INSTALL_READY':'OFFLINE_INSTALL_ERROR',reason:'manual',version:manualProgress});
+    }}
   $('cacheMap').onclick=saveOffline;
   window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;$('installApp').classList.remove('hidden');});$('installApp').onclick=async()=>{if(!installPrompt)return;await installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$('installApp').classList.add('hidden');};
   async function downloadBlob(blob,name){if(window.DURU_SAVE_BACKUP)return window.DURU_SAVE_BACKUP(name,await blob.text());const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),15000);return true;}
@@ -723,7 +727,7 @@
   $('importPins').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{if(f.size>2000000)throw Error('백업 파일이 너무 큽니다.');const doc=JSON.parse(await f.text());if(doc.app!=='두루지도'||!Array.isArray(doc.pins)||doc.pins.length>5000||!doc.pins.every(validPin))throw Error('올바른 생존나침반 백업 파일이 아닙니다.');for(const p of doc.pins)if(!isSaved(p))pins.push({n:p.n,lon:p.lon,lat:p.lat,type:typeof p.type==='string'?p.type.slice(0,64):'저장 장소',kind:p.kind||'place',note:p.note||'',checkedAt:p.checkedAt||'',facility:p.facility===true});const stored=savePins();updateCount();requestDraw();if(stored)toast('내 장소를 불러왔습니다.');}catch(err){toast(err.message||'백업 파일을 읽지 못했습니다.');}e.target.value='';};
   window.addEventListener('online',()=>{updateOffline();checkCache();});window.addEventListener('offline',updateOffline);window.addEventListener('resize',resize);
   setHeader(headerClosed,false);resize();fit();updateCount();updateOffline();
-  if(!standalone&&'serviceWorker'in navigator&&isSecureContext){navigator.serviceWorker.addEventListener('message',e=>{if(e.origin&&e.origin!==location.origin)return;const d=e.data||{};if(d.type==='OFFLINE_INSTALL_PROGRESS'||d.type==='OFFLINE_INSTALL_READY')updateBanner(d);else if(d.type==='OFFLINE_INSTALL_ERROR'){updateBanner(d);if(d.reason!=='update')showOfflineFailure(d.error);}});workerSetup=registerOffline();navigator.serviceWorker.addEventListener('controllerchange',checkCache);}else checkCache();
+  if(!standalone&&'serviceWorker'in navigator&&isSecureContext){navigator.serviceWorker.addEventListener('message',e=>{if(e.origin&&e.origin!==location.origin)return;const d=e.data||{};if(d.type==='OFFLINE_INSTALL_PROGRESS'&&d.reason==='manual'){if(!savingOffline)return;manualProgress=d.version;}if(d.type==='OFFLINE_INSTALL_PROGRESS'||d.type==='OFFLINE_INSTALL_READY')updateBanner(d);else if(d.type==='OFFLINE_INSTALL_ERROR'){updateBanner(d);if(d.reason!=='update')showOfflineFailure(d.error);}});workerSetup=registerOffline();navigator.serviceWorker.addEventListener('controllerchange',checkCache);}else checkCache();
 
   // Update/download progress never blocks the map: the saved version keeps working until the user reopens.
   const banner=document.createElement('div');banner.id='updateBanner';banner.className='update-banner hidden';banner.setAttribute('role','status');banner.setAttribute('aria-live','polite');
@@ -776,7 +780,24 @@
   window.DURU_UPDATE={show:updateBanner,hide(){clearTimeout(bannerTimer);banner.classList.add('hidden');}};
   // Read-only hooks support deterministic verification of geographic rendering and local state.
   $('locate').onclick=()=>locate();
-  window.DURU={searchOrigin,originBar,facilitySearch,collapseSearch:()=>setHeader(true,false),sample(){if(gpsPending||!navigator.geolocation||(!isSecureContext&&!standalone))return false;locate(true);return true;},get state(){return {camera:{...camera},selected,pins:pins.map(p=>({...p})),gps:gps?{...gps}:null,center:(()=>{const ll=at(w/2,h/2);return {lon:ll[0],lat:ll[1]};})(),offlineReady,roads:roadCount,places:searchPlaces.length,railways:railCount,stations:(data.stations||[]).length,subwayEntrances:(data.subwayEntrances||[]).length};},project,unproject,fit,selectPlace,focusPoint(p,z=11){closePanel();fly(p,z);},redraw:requestDraw,resize,toast,escapeHtml,invalidateBase(){baseView=null;requestDraw();},addOverlay(overlay){overlays.push(overlay);baseView=null;requestDraw();}};
+  // Nearby names describe a landmark only. Never move the selected coordinates.
+  function walkReference(point){
+    const cos=Math.cos(point.lat*Math.PI/180);
+    let label='',best=1200;
+    const consider=q=>{
+      const dy=(point.lat-q.lat)*111200;
+      if(!q.n||Math.abs(dy)>best)return;
+      const dx=(point.lon-q.lon)*111200*cos,d=Math.hypot(dx,dy);
+      if(d>=best)return;
+      best=d;
+      const dir=['동','북동','북','북서','서','남서','남','남동'][(8+Math.round(Math.atan2(dy,dx)*4/Math.PI))%8];
+      label=q.n+(d<30?' 부근':' '+dir+'쪽 약 '+Math.round(d/10)*10+'m');
+    };
+    for(const q of facilities)if(q.kind==='station')consider(q);
+    for(const q of places)consider(q);
+    return label||'지도에서 선택한 곳';
+  }
+  window.DURU={walkReference,searchOrigin,originBar,facilitySearch,collapseSearch:()=>setHeader(true,false),sample(){if(gpsPending||!navigator.geolocation||(!isSecureContext&&!standalone))return false;locate(true);return true;},get state(){return {camera:{...camera},selected,pins:pins.map(p=>({...p})),gps:gps?{...gps}:null,center:(()=>{const ll=at(w/2,h/2);return {lon:ll[0],lat:ll[1]};})(),offlineReady,roads:roadCount,places:searchPlaces.length,railways:railCount,stations:(data.stations||[]).length,subwayEntrances:(data.subwayEntrances||[]).length};},project,unproject,fit,selectPlace,focusPoint(p,z=11){closePanel();fly(p,z);},redraw:requestDraw,resize,toast,escapeHtml,invalidateBase(){baseView=null;requestDraw();},addOverlay(overlay){overlays.push(overlay);baseView=null;requestDraw();}};
 })();
 
 window.addEventListener('DOMContentLoaded',()=>{
@@ -1312,7 +1333,7 @@ window.addEventListener('DOMContentLoaded',()=>{
       <button data-go="navShare" data-tab="receive" id="btPrefs">블루투스로 받기</button>
       <p id="btHint"></p><button data-go="open-trail">이동 기록 확인과 삭제</button>`],
     ['앱 정보','M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 11v5m0-9v.2',`
-      <p>지도 버전 1.9.3 베타 · 웹 지도 저장 재시도와 도보 자료 저장 상태 안내</p>
+      <p>지도 버전 1.9.3 베타 · 도보 길찾기 개편 · 지도에서 직접 선택</p>
       <button data-go="navOffline">저장 및 업데이트 확인</button><button data-go="sources">지도 자료 출처</button>
       <button id="resetPrefs">설정 초기화</button>`]
   ];
