@@ -117,12 +117,19 @@ dialog button{background:#ddf7ef;margin-top:12px}
 <h2>처음 설치한다면</h2>
 <ol>
 <li><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg><strong>1. APK 받기</strong>안드로이드에서 다운로드 버튼을 누르세요. 카톡에서 열리지 않으면 링크를 복사해 Chrome에서 여세요.</li>
-<li><svg viewBox="0 0 24 24"><path d="M3 6h7l2 2h9v12H3Z M3 11h18M9 15l2 2 4-4"/></svg><strong>2. 파일 열기</strong>다운로드 폴더에서 APK를 열고 출처와 파일을 확인한 뒤 설치하세요. 보안 경고가 뜨면 설치를 멈추고 아래 안내를 확인하세요.</li>
+<li><svg viewBox="0 0 24 24"><path d="M3 6h7l2 2h9v12H3Z M3 11h18M9 15l2 2 4-4"/></svg><strong>2. APK 열고 설치하기</strong>압축을 풀 필요 없이 다운로드한 APK를 눌러 <b>설치</b>를 선택하세요. 설치 권한을 묻는다면 <a href="#install" id="installLink">설치 허용 방법 보기 ↓</a></li>
 <li><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="m8 11 3 3 5-6m-5 11h2"/></svg><strong>3. 오프라인 확인</strong>앱을 한 번 열고 비행기 모드에서 다시 실행해 보세요. 지도를 확인한 뒤 비행기 모드를 끄세요.</li>
 </ol>
 <p class="small">이미 사용 중이라면 앱의 <b>더보기 → 오프라인 지도</b> 메뉴에서 새 자료를 확인하세요. 설치 파일이 필요한 업데이트는 앱에서 따로 안내합니다.</p>
 <div class="help">
-<details><summary>설치가 안 될 때</summary><p>이 파일은 Google Play 외부에서 배포하는 Android용 베타입니다. 기기나 조직의 보안 정책으로 설치가 제한될 수 있습니다. 출처가 불분명하거나 위험 경고가 표시되면 설치하지 마세요. <a href="https://support.google.com/android/answer/9457058?hl=ko" rel="noopener" target="_blank">Android 공식 도움말 ↗</a></p><p>아이폰이나 PC에서는 <a href="./">웹 지도</a>를 이용하세요.</p></details>
+<details id="install"><summary>설치가 안 될 때 · 갤럭시와 안드로이드</summary>
+<p>생존나침반은 Google Play 외부에서 배포하는 베타 앱입니다. 이 페이지에서 직접 받은 APK인지 확인하세요. 출처가 의심되거나 유해 앱 경고가 뜨면 설치를 중단하세요.</p>
+<p><b>① 설치 권한을 묻는 경우</b><br>안내창에서 <b>설정 → 이 출처 허용</b>을 켜세요. 설정에서 직접 찾으려면 ‘출처를 알 수 없는 앱 설치’ 또는 ‘알 수 없는 앱 설치’를 검색하세요. Chrome에서 파일을 열었다면 <b>Chrome</b>, 갤럭시 내 파일에서 열었다면 <b>내 파일</b>만 허용하세요.</p>
+<p><b>② 갤럭시에서 ‘보안 위험 자동 차단’이 뜨는 경우</b><br>이 메시지가 뜰 때만 <b>설정 → 보안 및 개인정보 보호 → 보안 위험 자동 차단</b>을 확인하세요. 이 기능을 끄면 기기 보호가 약해집니다. 직접 받은 파일을 신뢰하고 설치하려는 경우에만 잠시 끄세요. 설정을 유지하려면 <a href="./">웹 지도</a>를 이용하세요.</p>
+<p><b>③ 설치하고 설정 원래대로 돌리기</b><br>뒤로 가서 <b>설치</b>를 누르세요. 설치 창이 사라졌다면 다운로드 폴더에서 APK를 다시 여세요. 설치 직후 허용했던 앱의 설치 권한을 끄고, 자동 차단을 껐다면 다시 켜세요.</p>
+<p>Google Play 프로텍트는 켜 두세요. 회사·학교 정책으로 제한된 기기는 관리자에게 문의하세요. 아이폰이나 PC에서는 <a href="./">웹 지도</a>를 이용하세요.</p>
+<p class="small"><a href="https://support.google.com/android/answer/9457058?hl=ko" rel="noopener" target="_blank">Android 도움말 ↗</a> · <a href="https://www.samsung.com/us/support/troubleshoot/TSG10001914/" rel="noopener" target="_blank">삼성전자 도움말(영문) ↗</a></p>
+</details>
 <details id="integrity"><summary>설치 파일 확인하기 · SHA-256</summary><p>받은 APK를 선택하면 이 페이지의 배포 파일과 같은지 비교합니다. 파일은 기기에서만 읽습니다.</p>
 <label for="check">APK 선택</label> <input type="file" id="check" accept=".apk">
 <output id="verify" aria-live="polite"></output>
@@ -149,6 +156,8 @@ dialog button{background:#ddf7ef;margin-top:12px}
 <div id="feedback" role="status"></div>
 <script>
 const $=id=>document.getElementById(id);
+if(location.hash==='#install')$('install').open=true;
+$('installLink').onclick=()=>{$('install').open=true;};
 const url='https://jurmi-a.github.io/survival-compass-map-site/download.html';
 $('address').value=url;
 $('kakao').hidden=!/KAKAOTALK/i.test(navigator.userAgent);
