@@ -59,8 +59,9 @@
 <dialog id="hospitalDialog" class="modal" aria-labelledby="hospitalTitle">
   <section class="modal-card water-sheet">
     <div class="modal-header"><h2 id="hospitalTitle">병원</h2><button class="icon-button" id="hospitalClose" aria-label="병원 목록 닫기">×</button></div>
-    <p class="water-note"><strong>응급 상황은 119에 신고하세요.</strong><br>의원·치과 등이 포함되며, 진료·응급실 운영 여부는 확인되지 않았습니다.</p>
+    <p class="water-note"><strong>응급 상황은 119에 신고하세요.</strong><br>종류는 이름으로 나눈 것이며, 진료·응급실 운영 여부는 확인되지 않았습니다.</p>
     <input type="search" id="hospitalQuery" aria-label="병원 이름" placeholder="병원·의원 이름 검색" autocomplete="off">
+    <div class="water-tabs" role="group" aria-label="병원 종류"><button id="hospitalMain" aria-controls="hospitalRows"></button><button id="hospitalOther" aria-controls="hospitalRows"></button></div>
     <small id="hospitalSummary" role="status"></small>
     <div id="hospitalRows"></div>
     <small>© OpenStreetMap 기여자 · 일부 병원은 누락될 수 있습니다.</small>
