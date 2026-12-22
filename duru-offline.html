@@ -638,6 +638,31 @@ button.water-row:active{background:#eef8ff}
  #routeDialog #routeCandidate{margin:0;padding:8px}
  #routeDialog .route-endpoints button:not(#routeSwap){min-height:56px;padding:5px 0}
 }
+
+/* GPS diagnostics lives in Settings, away from the map controls. */
+#gpsTestDialog .prefs-content{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+#gpsTestDialog section,#gpsTestDialog details{padding:14px 16px;border-radius:18px;background:var(--paper);border:1px solid var(--line)}
+#gpsTestDialog [hidden]{display:none}
+#gpsTestDialog details{padding-block:4px}
+#gpsTestDialog summary,.gps-readout>div{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700}
+#gpsTestDialog summary::after{content:'＋';color:var(--accent);margin-left:auto}
+#gpsTestDialog details[open] summary::after{content:'−'}
+#gpsTestDialog small,#gpsTestCount{color:var(--accent);font-size:.92em;font-variant-numeric:tabular-nums}
+#gpsTestDialog p,#gpsTestDialog pre{font:inherit;font-size:.9em;line-height:1.55;color:var(--muted);margin:8px 0 12px;white-space:pre-wrap;overflow-wrap:anywhere}
+#gpsTestDialog p:empty{display:none}
+#gpsTestDialog progress{display:block;width:100%;height:8px;margin:12px 0;accent-color:var(--accent);border-radius:8px;border:none;overflow:hidden;background:var(--soft)}
+#gpsTestDialog progress::-webkit-progress-bar{background:var(--soft)}
+#gpsTestDialog progress::-webkit-progress-value{background:var(--accent)}
+#gpsTestDialog .prefs-content button{width:100%;color:var(--accent);background:var(--soft);font-weight:700;border:0;border-radius:14px}
+#gpsTestDialog #gpsTestRun{background:var(--accent);color:var(--paper)}
+#gpsTestDialog .gps-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+#gpsTestDialog label{display:block;min-width:0}
+#gpsTestDialog input{font:inherit;width:100%;min-width:0;color:var(--fg);border:1px solid var(--line);border-radius:10px;background:var(--sheet);padding:9px 6px;min-height:46px;margin-top:5px}
+#gpsTestDialog dl{display:grid;grid-template-columns:1fr auto;gap:12px 6px;align-items:center;margin:0 0 14px}
+#gpsTestDialog dt{font-size:.92em}
+#gpsTestDialog dd{margin:0;color:var(--accent);text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+#gpsTestDelete{margin-bottom:10px}
+@media(max-width:359px){#gpsTestDialog .gps-pair{grid-template-columns:1fr}#gpsTestDialog section{padding:12px}}
 </style>
 </head>
 <body>
@@ -1574,7 +1599,7 @@ button.water-row:active{background:#eef8ff}
   $('dataInfo').innerHTML=dataInfo();
   $('dataInfo').lastElementChild.id='connectionInfo';
   if(!standalone){
-    const apkLink=document.createElement('a');apkLink.id='downloadApk';apkLink.className='secondary-button wide';apkLink.href='./duru-android.apk';apkLink.download='생존나침반-1.9.3-베타.apk';apkLink.textContent='안드로이드 앱 1.9.3 베타 설치 파일 받기 · 전국 도보 자료 포함';
+    const apkLink=document.createElement('a');apkLink.id='downloadApk';apkLink.className='secondary-button wide';apkLink.href='./duru-android.apk';apkLink.download='생존나침반-1.9.4-베타.apk';apkLink.textContent='안드로이드 앱 1.9.4 베타 설치 파일 받기 · 전국 도보 자료 포함';
     const apkInfo=document.createElement('p');apkInfo.className='small-note';apkInfo.textContent='안드로이드 8 이상용 직접 설치 파일입니다. 지도 자료가 앱에 포함되어 설치 뒤에는 로그인과 인터넷 연결 없이 실행할 수 있습니다. 기존 내 장소·계획은 각각 백업 후 앱에서 가져오세요.';
     const installGuide=document.createElement('a');
     installGuide.href='https://jurmi-a.github.io/survival-compass-map-site/download.html';
@@ -1699,7 +1724,7 @@ button.water-row:active{background:#eef8ff}
     for(const q of places)consider(q);
     return label||'지도에서 선택한 곳';
   }
-  window.DURU={walkReference,searchOrigin,originBar,facilitySearch,collapseSearch:()=>setHeader(true,false),sample(){if(gpsPending||!navigator.geolocation||(!isSecureContext&&!standalone))return false;locate(true);return true;},get state(){return {camera:{...camera},selected,pins:pins.map(p=>({...p})),gps:gps?{...gps}:null,center:(()=>{const ll=at(w/2,h/2);return {lon:ll[0],lat:ll[1]};})(),offlineReady,roads:roadCount,places:searchPlaces.length,railways:railCount,stations:(data.stations||[]).length,subwayEntrances:(data.subwayEntrances||[]).length};},project,unproject,fit,selectPlace,focusPoint(p,z=11){closePanel();fly(p,z);},redraw:requestDraw,resize,toast,escapeHtml,invalidateBase(){baseDirty=true;if(job)job.dirty=true;requestDraw();},addOverlay(overlay){overlays.push(overlay);baseView=null;requestDraw();}};
+  window.DURU={isLocating:()=>gpsPending,walkReference,searchOrigin,originBar,facilitySearch,collapseSearch:()=>setHeader(true,false),sample(){if(gpsPending||!navigator.geolocation||(!isSecureContext&&!standalone))return false;locate(true);return true;},get state(){return {camera:{...camera},selected,pins:pins.map(p=>({...p})),gps:gps?{...gps}:null,center:(()=>{const ll=at(w/2,h/2);return {lon:ll[0],lat:ll[1]};})(),offlineReady,roads:roadCount,places:searchPlaces.length,railways:railCount,stations:(data.stations||[]).length,subwayEntrances:(data.subwayEntrances||[]).length};},project,unproject,fit,selectPlace,focusPoint(p,z=11){closePanel();fly(p,z);},redraw:requestDraw,resize,toast,escapeHtml,invalidateBase(){baseDirty=true;if(job)job.dirty=true;requestDraw();},addOverlay(overlay){overlays.push(overlay);baseView=null;requestDraw();}};
 })();
 
 window.addEventListener('DOMContentLoaded',()=>{
@@ -2168,6 +2193,186 @@ window.addEventListener('DOMContentLoaded',()=>{
   }});
 });
 
+// Run separately from the live location, route and trail event stream.
+function createGpsDiagnostics(dialog,$){
+  const key='duru-gps-summary-v1',limit=10;
+  dialog.lastElementChild.innerHTML=`
+    <section class="gps-readout">
+      <div><strong id="gpsTestState" role="status"></strong><b id="gpsTestCount"></b></div>
+      <progress aria-label="위치 측정 횟수" id="gpsTestProgress" value="0" max="10"></progress>
+      <p id="gpsTestHint"></p>
+      <button id="gpsTestRun">정밀 측정 시작</button>
+    </section>
+    <details id="gpsTestReference">
+      <summary>기준점 좌표 입력 <small>선택</small></summary>
+      <p>서 있는 지점의 정확한 WGS84 좌표를 알고 있을 때만 입력하세요. 측정 전에 두 칸을 비우면 기준점 없이 검사합니다.</p>
+      <div class="gps-pair">
+        <label>위도<input id="gpsTestLat" inputmode="decimal" placeholder="37.00000" autocomplete="off"></label>
+        <label>경도<input id="gpsTestLon" inputmode="decimal" placeholder="127.00000" autocomplete="off"></label>
+      </div>
+    </details>
+    <section id="gpsTestResults" hidden>
+      <dl></dl>
+      <p>기기 추정 오차는 휴대폰이 보고한 값입니다. 흔들림은 측정한 두 점 사이의 가장 큰 거리입니다. 한곳에 모여도 실제 위치와 다를 수 있습니다.</p>
+      <button id="gpsTestSave">이 기기에 결과 저장</button>
+      <p id="gpsSaveNote" role="status"></p>
+    </section>
+    <details id="gpsTestHistory" hidden>
+      <summary>최근 저장한 결과</summary>
+      <pre></pre>
+      <button id="gpsTestDelete">저장 결과 삭제</button>
+    </details>
+    <p>진단 중에는 화면을 열어 두세요. 위치와 기준점은 전송하지 않고 창을 닫으면 지웁니다. 저장 시 좌표를 제외한 요약 1건만 이 기기에 남습니다.</p>`;
+  const state=$('gpsTestState'),hint=$('gpsTestHint'),run=$('gpsTestRun'),results=$('gpsTestResults');
+  const lat=$('gpsTestLat'),lon=$('gpsTestLon'),save=$('gpsTestSave'),history=$('gpsTestHistory');
+  let session=null,summary='';
+  function reset(){
+    summary='';lat.value=lon.value='';$('gpsTestReference').open=history.open=false;
+    state.textContent='측정 준비';hint.textContent='하늘이 잘 보이는 곳에서 움직이지 마세요. 최대 60초 동안 새 위치 10개를 확인합니다.';
+    results.hidden=true;results.querySelector('dl').replaceChildren();
+    $('gpsSaveNote').textContent='';run.textContent='정밀 측정 시작';
+    count(0);showSaved();
+  }
+  function count(n){
+    $('gpsTestCount').textContent=n+' / '+limit;
+    $('gpsTestProgress').value=n;
+  }
+  function showSaved(){
+    let text='';
+    try{text=localStorage.getItem(key)||'';}catch{}
+    history.hidden=!text;history.querySelector('pre').textContent=text;
+  }
+  save.onclick=()=>{
+    if(!summary||session)return;
+    try{
+      localStorage.setItem(key,summary);showSaved();
+      $('gpsSaveNote').textContent='좌표 없이 최근 결과를 저장했습니다.';
+    }catch{$('gpsSaveNote').textContent='저장공간을 확인해 주세요. 결과를 저장하지 못했습니다.';}
+  };
+  $('gpsTestDelete').onclick=()=>{
+    try{localStorage.removeItem(key);showSaved();$('gpsSaveNote').textContent='';run.focus();}
+    catch{state.textContent='결과를 삭제하지 못했습니다.';}
+  };
+  function distance(a,b){
+    const rad=Math.PI/180;
+    const h=Math.sin((b.lat-a.lat)*rad/2)**2+Math.cos(a.lat*rad)*Math.cos(b.lat*rad)*Math.sin((b.lon-a.lon)*rad/2)**2;
+    return 12742000*Math.asin(Math.sqrt(Math.min(1,h)));
+  }
+  function median(values){
+    const v=values.slice().sort((a,b)=>a-b),i=Math.floor(v.length/2);
+    return v.length%2?v[i]:(v[i-1]+v[i])/2;
+  }
+  const meters=n=>n.toFixed(1)+' m';
+  function show(s){
+    const fixes=s.fixes,n=fixes.length;
+    let span=0;
+    for(const a of fixes)for(const b of fixes)span=Math.max(span,distance(a,b));
+    const rows=[
+      ['기기 추정 오차 · 중앙값',meters(median(fixes.map(p=>p.accuracy)))],
+      ['최대 흔들림',n>1?meters(span):'2회부터 표시'],
+      ['첫 응답까지',(s.first/1000).toFixed(1)+'초'],
+      ['기기 연결 표시',s.changed?'측정 중 변경':s.online?'온라인':'오프라인']
+    ];
+    if(s.ref){
+      const offsets=fixes.map(f=>distance(f,s.ref));
+      rows.unshift(['기준점 거리 · 중앙값',meters(median(offsets))],['기준점 거리 · 최대',meters(Math.max(...offsets))]);
+    }else rows.push(['기준점 거리','기준점 미입력']);
+    const dl=results.querySelector('dl');dl.replaceChildren();
+    for(const [term,value] of rows){
+      const dt=document.createElement('dt'),dd=document.createElement('dd');
+      dt.textContent=term;dd.textContent=value;dl.append(dt,dd);
+    }
+    results.hidden=false;
+    summary=[new Date(s.started).toLocaleString('ko-KR'),state.textContent+' · '+n+'회',...rows.map(row=>row.join('  '))].join('\n');
+  }
+  function finish(reason,message){
+    const s=session;if(!s)return;
+    session=null;
+    clearTimeout(s.deadline);clearTimeout(s.next);
+    if(typeof s.cancel==='function')s.cancel();
+    lat.disabled=lon.disabled=false;
+    state.textContent=reason;hint.textContent=message;run.textContent='다시 측정';
+    if(s.fixes.length)show(s);
+  }
+  function collect(s){
+    if(s!==session)return;
+    const geo=navigator.geolocation;
+    let received=false;
+    function error(e){
+      if(s!==session||received)return;
+      received=true;
+      if(e.code===1)finish('위치 권한 필요','기기 설정에서 위치 접근과 정확한 위치 사용을 허용한 뒤 다시 시도하세요.');
+      else finish('측정 중단','위치 설정과 수신 환경을 확인하고 다시 시도하세요.');
+    }
+    function success(p){
+      if(s!==session||received)return;
+      received=true;if(typeof s.cancel==='function')s.cancel();s.cancel=null;
+      const c=p?.coords,mono=window.DURU_MONOTONIC&&Number.isFinite(p?.fixElapsedMs);
+      const stamp=mono?p.fixElapsedMs:p?.timestamp;
+      const age=(mono?window.DURU_MONOTONIC():Date.now())-stamp;
+      const elapsed=performance.now()-s.start;
+      if(Number.isFinite(stamp)&&stamp>s.last&&age>=0&&age<=Math.min(5000,elapsed+100)&&
+        Number.isFinite(c?.latitude)&&Math.abs(c.latitude)<=90&&Number.isFinite(c.longitude)&&Math.abs(c.longitude)<=180&&
+        Number.isFinite(c.accuracy)&&c.accuracy>=0){
+        s.last=stamp;
+        if(!s.fixes.length)s.first=elapsed;
+        s.fixes.push({lat:c.latitude,lon:c.longitude,accuracy:c.accuracy});
+        count(s.fixes.length);
+        state.textContent='위치 수신 중';
+        hint.textContent='최근 기기 추정 오차 '+meters(c.accuracy)+' · 같은 자리에서 기다려 주세요.';
+        if(s.fixes.length===limit){
+          finish('측정 완료',s.ref?'기준점이 실제로 서 있는 지점과 일치하는지 확인하세요.':'실제 오차를 비교하려면 기준점을 입력하고 다시 측정하세요.');return;
+        }
+      }else hint.textContent='이전 응답은 제외하고 새 위치를 기다리고 있습니다.';
+      s.next=setTimeout(()=>collect(s),1100);
+    }
+    try{
+      // Android's bundled bridge supports cancellation. A web watch is stopped
+      // after each response so stationary phones can request a new reading.
+      if(!window.DURU_ANDROID&&typeof geo.watchPosition==='function'&&typeof geo.clearWatch==='function'){
+        const id=geo.watchPosition(success,error,s.options);
+        const cancel=()=>geo.clearWatch(id);
+        if(received||s!==session)cancel();
+        else s.cancel=cancel;
+      }else s.cancel=geo.getCurrentPosition(success,error,s.options);
+    }catch{error({code:2});}
+  }
+  run.onclick=()=>{
+    if(session){finish('직접 중단','중단 전까지의 측정 결과만 표시합니다.');return;}
+    if(!navigator.geolocation){hint.textContent='이 환경에서는 위치를 받을 수 없습니다.';return;}
+    if(document.body.classList.contains('logging')||DURU.isLocating()){
+      hint.textContent='이동 기록을 중지하거나 진행 중인 위치 확인이 끝나면 다시 시도하세요.';return;
+    }
+    let ref=null;
+    if(lat.value.trim()||lon.value.trim()){
+      const number=el=>/^[+-]?\d+(?:\.\d+)?$/.test(el.value.trim())?Number(el.value):NaN;
+      const a=number(lat),b=number(lon);
+      if(!(a>=32&&a<=40&&b>=124&&b<=133)){
+        $('gpsTestReference').open=true;
+        hint.textContent='한국 기준점의 위도(32~40)와 경도(124~133)를 소수로 입력하세요.';
+        (a>=32&&a<=40?lon:lat).focus();return;
+      }
+      ref={lat:a,lon:b};
+    }
+    $('gpsTestReference').open=history.open=false;
+    results.hidden=true;summary='';$('gpsSaveNote').textContent='';
+    lat.disabled=lon.disabled=true;
+    count(0);state.textContent='첫 위치 대기 중';hint.textContent='위치 권한을 허용하고 잠시 기다려 주세요.';
+    run.textContent='측정 중지';dialog.lastElementChild.scrollTop=0;
+    session={started:Date.now(),start:performance.now(),ref,fixes:[],last:-Infinity,online:navigator.onLine,
+      options:{enableHighAccuracy:true,maximumAge:0,timeout:60000},
+      deadline:setTimeout(()=>finish('시간 종료','60초 안에 받은 새 위치만 집계했습니다.'),60000)};
+    collect(session);
+  };
+  const network=()=>{if(session)session.changed=true;};
+  window.addEventListener('online',network);window.addEventListener('offline',network);
+  const pause=()=>finish('측정 중단','화면을 벗어나 측정을 중단했습니다.');
+  window.addEventListener('pagehide',pause);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
+  dialog.addEventListener('close',()=>{pause();reset();});
+  reset();return dialog;
+}
+
 // Kept inside app.js so existing Android installations can load the new UI offline.
 window.addEventListener('DOMContentLoaded',()=>{
   const $=id=>document.getElementById(id);
@@ -2219,6 +2424,7 @@ window.addEventListener('DOMContentLoaded',()=>{
       <label>철도·역·출구<input type="checkbox" data-link="showRail"></label>
       <button data-go="layers">도로와 지명 등 지도 표시 관리</button>`],
     ['위치 및 배터리','M3 6h16v12H3zM22 10v4M7 10v4m4-4v4',`
+      <button id="openGpsTest">GPS 정밀 진단</button>
       <label>절전 모드<input type="checkbox" data-link="lowPower"></label>
       <label>이동 기록 간격<select data-link="trackRate"><option value="15">15초</option><option value="60">1분</option><option value="180">3분</option></select></label>
       <label>배터리 20% 이하에서 최소 3분 간격<input type="checkbox" data-link="trackEco"></label>
@@ -2235,11 +2441,17 @@ window.addEventListener('DOMContentLoaded',()=>{
       <button data-go="navShare" data-tab="receive" id="btPrefs">블루투스로 받기</button>
       <p id="btHint"></p><button data-go="open-trail">이동 기록 확인과 삭제</button>`],
     ['앱 정보','M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 11v5m0-9v.2',`
-      <p>지도 버전 1.9.3 베타 · GPS 추가 측정 · 지도 축척에 맞춘 오차 표시</p>
+      <p>지도 버전 1.9.4 베타 · GPS 정밀 진단 · 기준점과 거리 비교</p>
       <button data-go="navOffline">저장 및 업데이트 확인</button><button data-go="sources">지도 자료 출처</button>
       <button id="resetPrefs">설정 초기화</button>`]
   ];
   settings.lastElementChild.innerHTML=items.map(([name,path,html])=>'<details><summary>'+icon(path)+name+'</summary><div>'+html+'</div></details>').join('')+'<p id="prefStatus" role="status"></p>';
+  $('openGpsTest').onclick=()=>{
+    const dialog=$('gpsTestDialog')||createGpsDiagnostics(sheet('gpsTestDialog','GPS 정밀 진단'),$);
+    settings.close();
+    dialog.showModal();
+    dialog.lastElementChild.scrollTop=0;
+  };
   const linked=[...settings.querySelectorAll('[data-link]')];
   const defaults={mapTheme:'day',bigSymbols:false,markerLife:'0',trackRate:'60',trackEco:true,showReceived:true,showRail:true,showWater:true,showFacilities:true,showRoads:true,showLabels:true,showWalkingRoads:true,showRegions:true};
   const key='duru-settings-v1',media=matchMedia('(prefers-color-scheme: dark)');

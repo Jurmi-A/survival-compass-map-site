@@ -627,3 +627,28 @@ button.water-row:active{background:#eef8ff}
  #routeDialog #routeCandidate{margin:0;padding:8px}
  #routeDialog .route-endpoints button:not(#routeSwap){min-height:56px;padding:5px 0}
 }
+
+/* GPS diagnostics lives in Settings, away from the map controls. */
+#gpsTestDialog .prefs-content{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+#gpsTestDialog section,#gpsTestDialog details{padding:14px 16px;border-radius:18px;background:var(--paper);border:1px solid var(--line)}
+#gpsTestDialog [hidden]{display:none}
+#gpsTestDialog details{padding-block:4px}
+#gpsTestDialog summary,.gps-readout>div{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700}
+#gpsTestDialog summary::after{content:'＋';color:var(--accent);margin-left:auto}
+#gpsTestDialog details[open] summary::after{content:'−'}
+#gpsTestDialog small,#gpsTestCount{color:var(--accent);font-size:.92em;font-variant-numeric:tabular-nums}
+#gpsTestDialog p,#gpsTestDialog pre{font:inherit;font-size:.9em;line-height:1.55;color:var(--muted);margin:8px 0 12px;white-space:pre-wrap;overflow-wrap:anywhere}
+#gpsTestDialog p:empty{display:none}
+#gpsTestDialog progress{display:block;width:100%;height:8px;margin:12px 0;accent-color:var(--accent);border-radius:8px;border:none;overflow:hidden;background:var(--soft)}
+#gpsTestDialog progress::-webkit-progress-bar{background:var(--soft)}
+#gpsTestDialog progress::-webkit-progress-value{background:var(--accent)}
+#gpsTestDialog .prefs-content button{width:100%;color:var(--accent);background:var(--soft);font-weight:700;border:0;border-radius:14px}
+#gpsTestDialog #gpsTestRun{background:var(--accent);color:var(--paper)}
+#gpsTestDialog .gps-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+#gpsTestDialog label{display:block;min-width:0}
+#gpsTestDialog input{font:inherit;width:100%;min-width:0;color:var(--fg);border:1px solid var(--line);border-radius:10px;background:var(--sheet);padding:9px 6px;min-height:46px;margin-top:5px}
+#gpsTestDialog dl{display:grid;grid-template-columns:1fr auto;gap:12px 6px;align-items:center;margin:0 0 14px}
+#gpsTestDialog dt{font-size:.92em}
+#gpsTestDialog dd{margin:0;color:var(--accent);text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+#gpsTestDelete{margin-bottom:10px}
+@media(max-width:359px){#gpsTestDialog .gps-pair{grid-template-columns:1fr}#gpsTestDialog section{padding:12px}}

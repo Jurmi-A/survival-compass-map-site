@@ -112,11 +112,11 @@ dialog button{background:#ddf7ef;margin-top:12px}
 <p class="lead">전국 도보 지도와 비상급수시설, 재난별 행동요령을 휴대폰에 담아두세요. 회원가입 없이 사용할 수 있어요. 웹과 iPhone에서는 바탕 지도와 필요한 지역의 도보 자료를 각각 저장하세요.</p>
 <div id="kakao" class="note" hidden>카카오톡에서 설치가 안 되면 메뉴에서 ‘다른 브라우저로 열기’를 선택하거나 이 페이지 주소를 복사해 안드로이드는 Chrome, iPhone은 Safari에서 열어 주세요.<br><button data-copy>페이지 주소 복사</button></div>
 <div class="row install">
-<a class="btn primary" id="apk" href="./duru-android.apk" download="생존나침반-1.9.3-베타.apk"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg><span>Android <span>앱 다운로드</span></span></a>
+<a class="btn primary" id="apk" href="./duru-android.apk" download="생존나침반-1.9.4-베타.apk"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg><span>Android <span>앱 다운로드</span></span></a>
 <a class="btn" id="iphoneLink" href="#iphone"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="4"/><path d="M10 18h4"/></svg><span>iPhone <span>설치하기</span></span></a>
 <a class="web-link" href="./">웹 지도 열기 ↗</a>
 </div>
-<p class="meta">Android 8 이상 · v1.9.3 베타 · 위치 측정 개선판 · 33.5 MB</p>
+<p class="meta">Android 8 이상 · v1.9.4 베타 · GPS 정밀 진단 · 33.5 MB</p>
 <div class="shortcut"><a href="#how">설치 방법 ↓</a><button data-copy>링크 복사</button></div>
 <div class="qr"><img src="./download-qr.png" alt="다운로드 페이지 QR 코드"><div><strong>휴대폰으로 열기</strong>카메라로 QR 코드를 스캔하세요.<br><a href="#how">설치 방법 보기 ↓</a></div></div>
 </div>
@@ -147,7 +147,7 @@ dialog button{background:#ddf7ef;margin-top:12px}
 <details id="integrity"><summary>설치 파일 확인하기 · SHA-256</summary><p>받은 APK를 선택하면 이 페이지의 배포 파일과 같은지 비교합니다. 파일은 기기에서만 읽습니다.</p>
 <label for="check">APK 선택</label> <input type="file" id="check" accept=".apk">
 <output id="verify" aria-live="polite"></output>
-<p class="small">v1.9.3 · 33495880 바이트</p><code id="digest">bb7c25ca5fc8fe43ecc6d8538b359fcd758210275c716ad634b1400bd3688404</code>
+<p class="small">v1.9.4 · 33495880 바이트</p><code id="digest">304a18ca914c359c9f3c361d2141fbea41980b526ccae9c52181770779150baf</code>
 <p class="small">해시가 같아도 배포처의 신뢰성까지 보장하지는 않습니다.</p></details>
 <details id="iphone">
 <summary>2. iPhone 설치 방법 · Safari 웹 앱</summary>
@@ -159,6 +159,7 @@ dialog button{background:#ddf7ef;margin-top:12px}
 <p><a href="https://support.apple.com/ko-kr/guide/iphone/iphea86e5236/ios" target="_blank" rel="noopener">Apple 공식 안내 ↗</a></p>
 </details>
 <details><summary>업데이트 내역</summary>
+<p><b>1.9.4</b>　설정 → 위치 및 배터리 → GPS 정밀 진단에서 최대 10회 측정합니다. 기준점 좌표를 입력하면 실제 위치와의 차이를 비교할 수 있습니다. 좌표를 제외한 요약을 기기에 저장할 수 있습니다.</p>
 <p><b>1.9.3 · 위치 측정 개선판</b>　기기 추정 오차가 크면 잠시 더 측정해 더 나은 신호를 고릅니다. 오차 원을 지도 축척에 맞추고 근접한 저장 위치를 구분합니다. 이전 1.9.3 APK와 파일 검증값이 다릅니다.</p>
 <p><b>1.9.3 · 좌표 선택 개선판</b>　지도를 누르면 그 지점의 좌표가 표시됩니다. 주변 시설은 별도 버튼으로 선택하세요. GPS 측정 오차와 지도 자료의 오차는 남습니다.</p>
 <p><b>1.9.3 · 지도 움직임 개선판</b>　지도를 밀거나 확대할 때 멈추던 현상을 줄였습니다. 멀리 이동하면 잠깐 흐리게 보였다가 선명해질 수 있습니다. 이전 1.9.3 APK는 이번 파일과 검증값이 다릅니다.</p>
@@ -234,7 +235,7 @@ $('check').onchange=async e=>{
   try{
     const bytes=await crypto.subtle.digest('SHA-256',await f.arrayBuffer());
     const hex=Array.from(new Uint8Array(bytes),v=>v.toString(16).padStart(2,'0')).join('');
-    if($('check').files[0]===f)out.textContent=hex===$('digest').textContent?'일치합니다. v1.9.3 배포 파일과 같습니다.':'파일이 다릅니다. 설치하지 마세요. 같은 버전의 이전 파일일 수 있으니 이 페이지에서 다시 받으세요.';
+    if($('check').files[0]===f)out.textContent=hex===$('digest').textContent?'일치합니다. v1.9.4 배포 파일과 같습니다.':'파일이 다릅니다. 설치하지 마세요. 같은 버전의 이전 파일일 수 있으니 이 페이지에서 다시 받으세요.';
   }catch{if($('check').files[0]===f)out.textContent='이 브라우저에서 확인하지 못했습니다.';}
 };
 for(let i=0;i<32;i++){
