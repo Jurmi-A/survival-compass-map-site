@@ -1464,7 +1464,25 @@ button.water-row:active{background:#eef8ff}
   const pointers=new Map();let gesture=null,lastTap=0;
   canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[e.offsetX,e.offsetY]);if(pointers.size===1)gesture={x:e.offsetX,y:e.offsetY,cx:camera.x,cy:camera.y,moved:false,time:performance.now()};else if(pointers.size===2){const a=[...pointers.values()];gesture={distance:Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]),z:camera.z,cx:camera.x,cy:camera.y,mx:(a[0][0]+a[1][0])/2,my:(a[0][1]+a[1][1])/2,moved:true};}canvas.style.cursor='grabbing';});
   canvas.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId)||!gesture)return;pointers.set(e.pointerId,[e.offsetX,e.offsetY]);if(pointers.size===1&&!gesture.distance){const dx=e.offsetX-gesture.x,dy=e.offsetY-gesture.y;if(Math.hypot(dx,dy)>5){gesture.moved=true;resetOrigin();}const s=256*2**camera.z;camera.x=gesture.cx-dx/s;camera.y=gesture.cy-dy/s;}else if(pointers.size===2&&gesture.distance){resetOrigin();const a=[...pointers.values()],d=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);camera.z=clamp(gesture.z+Math.log2(d/Math.max(gesture.distance,1)),5,MAX_ZOOM);const s0=256*2**gesture.z,s1=256*2**camera.z;camera.x=gesture.cx+(gesture.mx-w/2)/s0-((a[0][0]+a[1][0])/2-w/2)/s1;camera.y=gesture.cy+(gesture.my-h/2)/s0-((a[0][1]+a[1][1])/2-h/2)/s1;}interact();requestDraw();});
-  function pointerUp(e){if(!pointers.has(e.pointerId))return;const g=gesture;if(pointers.size===1&&g&&!g.moved&&!g.distance){const p=at(e.offsetX,e.offsetY);if(window.DURU_ROUTING?.pick?.({lon:p[0],lat:p[1]})){lastTap=0;}else if(performance.now()-lastTap<300){zoom(1,e.offsetX,e.offsetY);lastTap=0;}else{lastTap=performance.now();const overlayHit=overlays.map(o=>o.hit?.(e.offsetX,e.offsetY)).find(Boolean);if(overlayHit){overlayHit();pointers.delete(e.pointerId);gesture=null;return;}const near=nearest(e.offsetX,e.offsetY);if(near?.d<24)selectPlace(near.p,false);else selectPlace({n:'선택한 위치',lon:p[0],lat:p[1],type:'선택한 위치'},false);}}pointers.delete(e.pointerId);if(pointers.size===1){const point=[...pointers.values()][0];gesture={x:point[0],y:point[1],cx:camera.x,cy:camera.y,moved:true,time:performance.now()};}else gesture=null;canvas.style.cursor='grab';}
+  // The tap owns its coordinates. Nearby features require a separate choice.
+  function selectTap([lon,lat],x,y){
+    const near=nearest(x,y);
+    const point={n:'선택한 위치',lon,lat,type:'선택한 위치'};
+    selectPlace(point,false);
+    $('panelSubtitle').textContent='지도에서 누른 지점 · 현재 GPS 위치 아님';
+    if(!near)return;
+    const place=near.p;
+    const distance=6371000*2*Math.asin(Math.min(1,Math.sqrt(
+      Math.sin((place.lat-lat)*Math.PI/360)**2+
+      Math.cos(lat*Math.PI/180)*Math.cos(place.lat*Math.PI/180)*Math.sin((place.lon-lon)*Math.PI/360)**2)));
+    const label=distance<1?'1m 미만':distance<1000?Math.round(distance)+'m':(distance/1000).toFixed(1)+'km';
+    const action=document.createElement('button');
+    action.id='nearbyPlace';action.className='secondary-button wide';
+    action.textContent=(place.n||'주변 장소')+' 선택 · 직선 '+label;
+    action.onclick=()=>selectPlace(place,false);
+    $('panelBody').querySelector('.place-coordinates').after(action);
+  }
+  function pointerUp(e){if(!pointers.has(e.pointerId))return;const g=gesture;if(pointers.size===1&&g&&!g.moved&&!g.distance){const rect=canvas.getBoundingClientRect();const p=at(e.clientX-rect.left,e.clientY-rect.top);if(window.DURU_ROUTING?.pick?.({lon:p[0],lat:p[1]})){lastTap=0;}else if(performance.now()-lastTap<300){zoom(1,e.offsetX,e.offsetY);lastTap=0;}else{lastTap=performance.now();const overlayHit=overlays.map(o=>o.hit?.(e.offsetX,e.offsetY)).find(Boolean);if(overlayHit){overlayHit();pointers.delete(e.pointerId);gesture=null;return;}selectTap(p,e.offsetX,e.offsetY);}}pointers.delete(e.pointerId);if(pointers.size===1){const point=[...pointers.values()][0];gesture={x:point[0],y:point[1],cx:camera.x,cy:camera.y,moved:true,time:performance.now()};}else gesture=null;canvas.style.cursor='grab';}
   canvas.addEventListener('pointerup',pointerUp);canvas.addEventListener('pointercancel',e=>{pointers.delete(e.pointerId);gesture=null;});
   canvas.addEventListener('wheel',e=>{e.preventDefault();interact();zoom(e.deltaY<0?.35:-.35,e.offsetX,e.offsetY);},{passive:false});
   canvas.addEventListener('keydown',e=>{const s=256*2**camera.z;if(e.key==='+'||e.key==='=')zoom(1);else if(e.key==='-')zoom(-1);else if(e.key.startsWith('Arrow')){resetOrigin();e.preventDefault();if(e.key==='ArrowLeft')camera.x-=80/s;if(e.key==='ArrowRight')camera.x+=80/s;if(e.key==='ArrowUp')camera.y-=80/s;if(e.key==='ArrowDown')camera.y+=80/s;requestDraw();}});
@@ -2151,7 +2169,7 @@ window.addEventListener('DOMContentLoaded',()=>{
       <button data-go="navShare" data-tab="receive" id="btPrefs">블루투스로 받기</button>
       <p id="btHint"></p><button data-go="open-trail">이동 기록 확인과 삭제</button>`],
     ['앱 정보','M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 11v5m0-9v.2',`
-      <p>지도 버전 1.9.3 베타 · 지도 움직임 개선 · 병원과 의원·치과 구분</p>
+      <p>지도 버전 1.9.3 베타 · 지도에서 누른 좌표 유지 · 주변 장소 별도 선택</p>
       <button data-go="navOffline">저장 및 업데이트 확인</button><button data-go="sources">지도 자료 출처</button>
       <button id="resetPrefs">설정 초기화</button>`]
   ];
